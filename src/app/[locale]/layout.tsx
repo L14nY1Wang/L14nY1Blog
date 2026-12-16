@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Footer } from "@/components/layout/Footer"
 import { Header } from "@/components/layout/Header"
 import { CommandPalette } from "@/components/search/CommandPalette"
+import { EndfieldBackdrop } from "@/components/ui/EndfieldBackdrop"
 import { locales, siteConfig } from "@/config/site"
 import { getDictionary, isLocale } from "@/i18n"
 import { getSearchIndex } from "@/lib/content/posts"
@@ -61,7 +62,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   const searchItems = getSearchIndex(locale)
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen flex-col">
+      <EndfieldBackdrop />
       <Header locale={locale} dict={dict} />
       <main className="flex-1">{children}</main>
       <Footer locale={locale} dict={dict} />

@@ -70,7 +70,7 @@ export function TableOfContents({ headings, title, backToTopLabel }: TableOfCont
       <button
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="ml-3 mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-ink/60 transition-colors hover:text-accent"
+        className="ml-3 mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-accent-text"
       >
         <ArrowUp className="size-3.5" aria-hidden="true" />
         {backToTopLabel}

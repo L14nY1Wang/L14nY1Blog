@@ -24,7 +24,7 @@ const VARIANTS = {
     tag: "SPEC //",
     icon: Terminal,
     stripe: "border-l-accent",
-    tone: "text-accent",
+    tone: "text-accent-text",
   },
 } as const;
 

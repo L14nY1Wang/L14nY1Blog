@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -100,41 +101,67 @@ export default async function PostPage({
         <span className="text-ink-secondary">{frontmatter.category}</span>
       </nav>
 
-      <header className="cut-md mt-6 border border-hairline bg-surface p-5 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <TechBadge variant="accent">
-            {frontmatter.code ?? "LOG"}
-          </TechBadge>
-          <TechBadge>{frontmatter.category}</TechBadge>
-        </div>
+      <header className="cut-md relative mt-6 overflow-hidden border border-strong/60 bg-surface dark:border-hairline">
+        <div className="p-5 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <TechBadge variant="accent">
+              {frontmatter.code ?? "LOG"}
+            </TechBadge>
+            <TechBadge>{frontmatter.category}</TechBadge>
+          </div>
 
-        <h1 className="mt-4 font-display text-3xl leading-tight font-bold tracking-tight text-ink sm:text-5xl">
-          {frontmatter.title}
-        </h1>
-        <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-          {frontmatter.summary}
-        </p>
+          <h1 className="mt-4 font-display text-3xl leading-tight font-bold tracking-tight text-ink sm:text-5xl">
+            {frontmatter.title}
+          </h1>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+            {frontmatter.summary}
+          </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-4 font-mono text-[11px] tracking-wider text-ink-muted uppercase">
-          <span>
-            {dict.post.publishedAt}:{" "}
-            {formatDate(frontmatter.date, locale)}
-          </span>
-          {frontmatter.updated && (
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-4 font-mono text-[11px] tracking-wider text-ink-muted uppercase">
             <span>
-              {dict.post.updatedAt}:{" "}
-              {formatDate(frontmatter.updated, locale)}
+              {dict.post.publishedAt}:{" "}
+              {formatDate(frontmatter.date, locale)}
             </span>
-          )}
-          <span>
-            {dict.post.readingTime}: {post.readingTimeMinutes}{" "}
-            {dict.common.minRead}
-          </span>
-          <span>
-            {post.wordCount} {dict.common.words}
-          </span>
-          <ViewCounter slug={post.slug} label={dict.common.views} />
+            {frontmatter.updated && (
+              <span>
+                {dict.post.updatedAt}:{" "}
+                {formatDate(frontmatter.updated, locale)}
+              </span>
+            )}
+            <span>
+              {dict.post.readingTime}: {post.readingTimeMinutes}{" "}
+              {dict.common.minRead}
+            </span>
+            <span>
+              {post.wordCount} {dict.common.words}
+            </span>
+            <ViewCounter slug={post.slug} label={dict.common.views} />
+          </div>
         </div>
+
+        {frontmatter.cover && (
+          <div className="relative aspect-[21/9] w-full overflow-hidden border-t border-hairline bg-[#EFF1F4] dark:bg-[#101216]">
+            <Image
+              src={frontmatter.cover}
+              alt={frontmatter.title}
+              fill
+              sizes="(max-width: 1200px) 100vw, 1152px"
+              className="object-cover dark:brightness-90 dark:contrast-110"
+              priority
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 left-3 h-4 w-4 border-t-2 border-l-2 border-accent"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 bottom-3 h-4 w-4 border-r-2 border-b-2 border-accent"
+            />
+            <span className="absolute bottom-3 left-3 border border-hairline bg-canvas/90 px-2 py-0.5 font-mono text-[10px] tracking-[0.2em] text-ink-secondary uppercase">
+              SCHEMATIC {"//"} {frontmatter.code ?? "SPEC"}
+            </span>
+          </div>
+        )}
       </header>
 
       {post.isFallback && (

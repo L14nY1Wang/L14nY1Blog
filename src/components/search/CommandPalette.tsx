@@ -202,7 +202,7 @@ export function CommandPalette({ locale, dict, items }: CommandPaletteProps) {
         onKeyDown={handlePaletteKeyDown}
       >
         <div className="flex items-center gap-3 border-b border-hairline px-4 py-3">
-          <Terminal aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+          <Terminal aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-text" />
           <input
             autoFocus
             type="text"

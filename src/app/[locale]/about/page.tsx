@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { ExternalLink, Github, Mail } from "lucide-react";
 import { siteConfig, type Locale } from "@/config/site";
 import { getDictionary, isLocale } from "@/i18n";
@@ -67,14 +68,25 @@ export default async function AboutPage({
         className="mt-8"
       >
         <div className="space-y-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-ink">
-                {siteConfig.author.name}
-              </h2>
-              <p className="mt-1 font-mono text-xs uppercase tracking-widest text-accent-text">
-                @{siteConfig.author.handle}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="clip-octagon relative h-16 w-16 shrink-0 overflow-hidden border border-strong/40 bg-elevated">
+                <Image
+                  src="/images/operator-avatar.jpg"
+                  alt={siteConfig.author.name}
+                  fill
+                  sizes="64px"
+                  className="object-cover"
+                />
+              </div>
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-ink">
+                  {siteConfig.author.name}
+                </h2>
+                <p className="mt-1 font-mono text-xs uppercase tracking-widest text-accent-text">
+                  @{siteConfig.author.handle}
+                </p>
+              </div>
             </div>
             <div className="text-right font-mono text-xs text-ink-muted">
               <p>{siteConfig.author.role[locale]}</p>

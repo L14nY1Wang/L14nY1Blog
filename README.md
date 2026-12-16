@@ -24,7 +24,20 @@ pnpm build
 
 ## 写作指南
 
-在 `content/posts/` 目录下新增 `.mdx` 文件，文件名即路由 slug（访问路径为 `/posts/<slug>`）：
+直接把普通 Markdown（`.md`）或 `.mdx` 文件放入 `content/posts/` 目录，文件名即路由 slug（访问路径为 `/posts/<slug>`）：
+
+- **`.md`（原生标准 Markdown）**：可直接拖入 Typora / Obsidian 等工具写好的笔记，正文里裸写 `延迟 < 10ms`、`{x}` 或 `<!-- 注释 -->` 均不会报错，且完整支持公式、Mermaid 与代码高亮。
+- **`.mdx`（增强模式）**：额外支持 `<Callout />`、`<MetricGrid />` 等自定义 React 组件。
+- **Frontmatter 自动兜底**：未写全头部元信息时，自动提取 `# 一级标题` 作标题、首段作摘要、文件修改日期作发布时间、默认分类为「技术笔记」；支持 `description` 作为 `summary` 别名。
+
+也可以使用内置脚本一键创建模板：
+
+```bash
+pnpm new-post my-topic --title "文章标题" --category "推理与服务"
+pnpm new-post my-mdx-topic --mdx
+```
+
+完整 Frontmatter 字段参考：
 
 ```mdx
 ---

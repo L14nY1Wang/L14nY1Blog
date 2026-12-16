@@ -14,7 +14,7 @@ import {
   transformerNotationFocus,
   transformerNotationHighlight,
 } from "@shikijs/transformers";
-import type { TocHeading } from "./types";
+import type { ContentFormat, TocHeading } from "./types";
 
 export type MdxComponentMap = Record<string, ComponentType<never>>;
 
@@ -74,7 +74,10 @@ function rehypeCollectHeadings(headings: TocHeading[]) {
   };
 }
 
-export async function compileMdx(source: string): Promise<{
+export async function compileMdx(
+  source: string,
+  format: ContentFormat = "mdx",
+): Promise<{
   Content: ComponentType<{ components?: MdxComponentMap }>;
   headings: TocHeading[];
 }> {
@@ -82,6 +85,7 @@ export async function compileMdx(source: string): Promise<{
 
   const mod = await evaluate(source, {
     ...runtime,
+    format,
     remarkPlugins: [remarkGfm, remarkMath],
     rehypePlugins: [
       rehypeMermaidPre,

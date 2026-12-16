@@ -60,7 +60,7 @@ export default async function PostPage({
   const post = getPostBySlug(slug)
   if (!post) notFound()
 
-  const { Content, headings } = await compileMdx(post.content)
+  const { Content, headings } = await compileMdx(post.content, post.format)
   const { prev, next } = getAdjacentPosts(post.slug)
   const { frontmatter } = post
 

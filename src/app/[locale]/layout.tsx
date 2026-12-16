@@ -3,8 +3,10 @@ import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
 import { Footer } from "@/components/layout/Footer"
 import { Header } from "@/components/layout/Header"
+import { CommandPalette } from "@/components/search/CommandPalette"
 import { locales, siteConfig } from "@/config/site"
 import { getDictionary, isLocale } from "@/i18n"
+import { getSearchIndex } from "@/lib/content/posts"
 
 interface LocaleLayoutProps {
   children: ReactNode
@@ -56,12 +58,14 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   if (!isLocale(locale)) notFound()
 
   const dict = getDictionary(locale)
+  const searchItems = getSearchIndex(locale)
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header locale={locale} dict={dict} />
       <main className="flex-1">{children}</main>
       <Footer locale={locale} dict={dict} />
+      <CommandPalette locale={locale} dict={dict} items={searchItems} />
     </div>
   )
 }

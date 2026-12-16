@@ -53,9 +53,9 @@ export const enDictionary: Dictionary = {
     commentsTitle: "Comms channel",
     giscusUnconfigured:
       "Comment link is offline. Configure Giscus to establish comms.",
-    fallbackTitle: "Degraded render mode",
+    fallbackTitle: "Translation pending",
     fallbackBody:
-      "Rich rendering is unavailable. Displaying the basic text view; archive content remains readable.",
+      "This entry is not yet available in English. Displaying the original language edition below.",
     backToTop: "Back to top",
     shareLink: "Share link",
   },

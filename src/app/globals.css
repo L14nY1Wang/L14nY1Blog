@@ -22,6 +22,7 @@
   --accent-signal: #009b72;
   --accent-danger: #dc2626;
   --accent-cyan: #0284c7;
+  --intro-gate-img: url("/images/intro/blast-gate-light.jpg");
 }
 
 /* PROTOCOL-7 — dark tactical terminal theme */
@@ -40,6 +41,7 @@
   --accent-signal: #10b981;
   --accent-danger: #ef4444;
   --accent-cyan: #38bdf8;
+  --intro-gate-img: url("/images/intro/blast-gate-dark.jpg");
 }
 
 @theme inline {
@@ -122,10 +124,29 @@
   background-image: repeating-linear-gradient(
     -45deg,
     #111215 0,
-    #111215 7px,
-    #ffe600 7px,
-    #ffe600 14px
+    #111215 10px,
+    #ffe600 10px,
+    #ffe600 20px
   );
+  background-size: 28.284px 28.284px;
+}
+
+@keyframes endfield-hazard-march {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28.284px 0;
+  }
+}
+
+@keyframes endfield-hazard-march-rev {
+  from {
+    background-position: 28.284px 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 @keyframes endfield-spin-cw {
@@ -149,7 +170,11 @@
 @keyframes endfield-bracket-in {
   0% {
     opacity: 0;
-    transform: scale(1.28);
+    transform: scale(1.42);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.96);
   }
   100% {
     opacity: 1;
@@ -162,7 +187,7 @@
     opacity: 0;
     transform: scaleX(0);
   }
-  35% {
+  30% {
     opacity: 1;
   }
   100% {
@@ -174,37 +199,123 @@
 @keyframes endfield-title-up {
   0% {
     opacity: 0;
-    transform: translateY(18px);
-    letter-spacing: 0.24em;
+    transform: translateY(20px) scale(0.95);
+    letter-spacing: 0.32em;
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
-    letter-spacing: 0.06em;
+    transform: translateY(0) scale(1);
+    letter-spacing: 0.08em;
   }
 }
 
-@keyframes endfield-pulse-ring {
+@keyframes endfield-shockwave {
   0% {
-    opacity: 0.9;
-    transform: scale(0.85);
+    opacity: 0.95;
+    transform: scale(0.75);
   }
   100% {
     opacity: 0;
-    transform: scale(1.55);
+    transform: scale(2.85);
   }
 }
 
+@keyframes endfield-impact {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(-5px, 4px, 0);
+  }
+  32% {
+    transform: translate3d(5px, -4px, 0);
+  }
+  48% {
+    transform: translate3d(-3px, -2px, 0);
+  }
+  64% {
+    transform: translate3d(3px, 2px, 0);
+  }
+  80% {
+    transform: translate3d(-1px, 1px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes endfield-scanline {
+  0% {
+    transform: translateY(-10vh);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(105vh);
+    opacity: 0;
+  }
+}
+
+@keyframes endfield-flash {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(2.2);
+  }
+}
+
+@keyframes endfield-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-hazard-march {
+  animation: endfield-hazard-march 0.65s linear infinite;
+}
+
+.animate-hazard-march-rev {
+  animation: endfield-hazard-march-rev 0.65s linear infinite;
+}
+
 .animate-endfield-cw {
-  animation: endfield-spin-cw 22s linear infinite;
+  animation: endfield-spin-cw 16s linear infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .animate-endfield-ccw {
-  animation: endfield-spin-ccw 14s linear infinite;
+  animation: endfield-spin-ccw 10s linear infinite;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.animate-endfield-core {
+  animation: endfield-spin-cw 11s linear infinite;
+}
+
+.animate-endfield-core-overdrive {
+  animation: endfield-spin-cw 1.6s linear infinite;
 }
 
 .animate-endfield-bracket {
@@ -212,15 +323,32 @@
 }
 
 .animate-endfield-laser {
-  animation: endfield-laser-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+  animation: endfield-laser-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
 }
 
 .animate-endfield-title {
-  animation: endfield-title-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  animation: endfield-title-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
 }
 
-.animate-endfield-pulse-ring {
-  animation: endfield-pulse-ring 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-endfield-shockwave {
+  animation: endfield-shockwave 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-endfield-impact {
+  animation: endfield-impact 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-endfield-scanline {
+  animation: endfield-scanline 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-endfield-flash {
+  animation: endfield-flash 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-endfield-eq {
+  animation: endfield-eq 0.7s ease-in-out infinite;
+  transform-origin: bottom;
 }
 
 .bg-hatch-subtle {

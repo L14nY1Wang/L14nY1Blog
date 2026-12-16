@@ -449,13 +449,13 @@
   }
 
   .prose-endfield [data-line].diff.add {
-    background: rgba(16, 185, 129, 0.16);
-    border-left: 2px solid #10b981;
+    background: color-mix(in srgb, var(--accent-signal) 12%, transparent);
+    border-left: 2px solid var(--accent-signal);
   }
 
   .prose-endfield [data-line].diff.remove {
-    background: rgba(239, 68, 68, 0.16);
-    border-left: 2px solid #ef4444;
+    background: color-mix(in srgb, var(--accent-danger) 12%, transparent);
+    border-left: 2px solid var(--accent-danger);
   }
 
   .prose-endfield [data-line].diff.add::after,
@@ -496,14 +496,6 @@
     overflow-y: hidden;
     padding: 0.75rem 0;
   }
-}
-
-.endfield-code-terminal code[data-theme*=" "] span {
-  color: var(--shiki-dark);
-}
-
-.endfield-code-terminal code[data-line-numbers] > [data-line]::before {
-  color: #5c6475;
 }
 
 .mermaid-viewport svg {

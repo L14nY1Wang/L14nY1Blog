@@ -53,23 +53,22 @@ export function CodeBlock({
   }
 
   return (
-    <div className="endfield-code-terminal cut-tr my-7 overflow-hidden border border-[#262A34] bg-[#0F1116] text-[#ECEEF2] shadow-[0_6px_20px_rgba(11,12,14,0.12)] dark:border-[#323846] dark:shadow-none">
-      {/* Protocol-7 Obsidian Terminal Header */}
-      <div className="relative flex items-center justify-between gap-3 border-b border-[#252A34] bg-[#171A21] px-4 py-2.5 pl-5 font-mono text-[11px]">
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 left-0 w-1 bg-accent"
-        />
+    <div className="endfield-code-block cut-tr relative my-7 overflow-hidden border border-hairline border-l-[3px] border-l-strong bg-[#F8F9FB] dark:border-[#2C313E] dark:border-l-accent dark:bg-[#0F1116]">
+      {/* Architectural Code Header — Light Titanium / Dark Obsidian */}
+      <div className="flex items-center justify-between gap-3 border-b border-hairline bg-[#EEF0F4] px-4 py-2 font-mono text-[11px] dark:border-[#252A34] dark:bg-[#171A21]">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Terminal aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
-          <span className="bg-accent px-1.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[#0B0C0E] uppercase">
+          <Terminal
+            aria-hidden="true"
+            className="h-3.5 w-3.5 shrink-0 text-ink-secondary dark:text-accent"
+          />
+          <span className="bg-strong px-1.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-canvas uppercase dark:bg-accent dark:text-accent-ink">
             {language}
           </span>
           {fileTitle ? (
-            <span className="truncate text-[#9CA3B2]">{fileTitle}</span>
+            <span className="truncate text-ink-secondary">{fileTitle}</span>
           ) : (
-            <span className="hidden text-[10px] tracking-[0.16em] text-[#646B7A] uppercase sm:inline">
-              CONSOLE // EXEC
+            <span className="hidden text-[10px] tracking-[0.16em] text-ink-muted uppercase sm:inline">
+              SOURCE // EXEC
             </span>
           )}
         </div>
@@ -78,10 +77,10 @@ export function CodeBlock({
           type="button"
           onClick={copyCode}
           aria-label={copied ? "已复制代码" : "复制代码"}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-[#2C3240] bg-[#1F242E] px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] text-[#D2D5DC] uppercase transition-colors hover:border-accent hover:bg-accent hover:text-[#0B0C0E]"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] text-ink-secondary uppercase transition-colors hover:border-strong hover:bg-accent hover:text-accent-ink dark:border-[#2C3240] dark:bg-[#1F242E] dark:text-[#D2D5DC] dark:hover:border-accent dark:hover:bg-accent dark:hover:text-[#0B0C0E]"
         >
           {copied ? (
-            <Check aria-hidden="true" className="h-3 w-3 text-[#10B981]" />
+            <Check aria-hidden="true" className="h-3 w-3 text-signal" />
           ) : (
             <Copy aria-hidden="true" className="h-3 w-3" />
           )}
@@ -95,7 +94,7 @@ export function CodeBlock({
           ref={preRef}
           {...props}
           className={cn(
-            "m-0 bg-transparent py-4 font-mono text-[13px] leading-[1.72] text-[#E6E9EF]",
+            "m-0 bg-transparent py-4 font-mono text-[13px] leading-[1.72] text-ink",
             className
           )}
         >

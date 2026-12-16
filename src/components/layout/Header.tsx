@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, Search, X } from "lucide-react"
+import { Menu, Play, Search, X } from "lucide-react"
 
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
 import { siteConfig } from "@/config/site"
@@ -15,6 +15,10 @@ export function Header() {
 
   function openSearch() {
     window.dispatchEvent(new CustomEvent("open-command-palette"))
+  }
+
+  function replayIntro() {
+    window.dispatchEvent(new CustomEvent("replay-endfield-intro"))
   }
 
   function isActive(href: string) {
@@ -38,6 +42,15 @@ export function Header() {
               aria-hidden="true"
               className="bg-hatch-subtle h-2.5 w-20 border border-hairline/80"
             />
+            <button
+              type="button"
+              onClick={replayIntro}
+              title="重播开场动画"
+              className="inline-flex cursor-pointer items-center gap-1 border border-hairline bg-surface px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] text-ink-secondary transition-colors hover:border-strong hover:bg-accent hover:text-accent-ink"
+            >
+              <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
+              <span>BOOT</span>
+            </button>
             <span className="inline-flex items-center gap-1.5 text-ink-secondary">
               <span
                 aria-hidden="true"

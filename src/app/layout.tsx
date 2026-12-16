@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
+import { EndfieldIntro } from "@/components/intro/EndfieldIntro"
 import { Footer } from "@/components/layout/Footer"
 import { Header } from "@/components/layout/Header"
 import { ThemeProvider } from "@/components/providers/ThemeProvider"
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="zh-CN" suppressHydrationWarning>
       <body className="min-h-screen bg-canvas bg-endfield-grid font-sans text-ink antialiased">
         <ThemeProvider>
+          <EndfieldIntro />
           <div className="relative flex min-h-screen flex-col">
             <EndfieldBackdrop />
             <Header />

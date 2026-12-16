@@ -456,11 +456,11 @@ export function EndfieldIntro() {
             <span className="absolute right-1.5 bottom-1.5 h-4 w-4 border-r-2 border-b-2 border-strong dark:border-white" />
           </div>
 
-          {/* Recessed Precision Circular Bearing Chamber + Rigid Rotating Octagonal Core (-45deg → 0deg Lock) */}
+          {/* Recessed Precision Circular Bearing Chamber (Theme-Adaptive) + Rigid Rotating Octagonal Core (-45deg → 0deg Lock) */}
           <div
-            className={`relative flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-strong/60 bg-[#1A1E26] p-2 shadow-[inset_0_6px_20px_rgba(0,0,0,0.65)] transition-all duration-250 dark:border-accent/55 ${
+            className={`relative flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-strong/55 bg-[#ECEFF4] p-2 shadow-[inset_0_4px_14px_rgba(24,26,31,0.14)] transition-all duration-250 dark:border-accent/55 dark:bg-[#1A1E26] dark:shadow-[inset_0_6px_20px_rgba(0,0,0,0.65)] ${
               isLocked
-                ? "scale-[1.03] border-accent shadow-[inset_0_0_24px_rgba(255,230,0,0.35),0_0_32px_rgba(255,230,0,0.5)]"
+                ? "scale-[1.03] border-strong shadow-[inset_0_0_20px_rgba(255,230,0,0.32),0_0_28px_rgba(255,230,0,0.5)] dark:border-accent dark:shadow-[inset_0_0_24px_rgba(255,230,0,0.35),0_0_32px_rgba(255,230,0,0.5)]"
                 : ""
             }`}
           >
@@ -471,10 +471,10 @@ export function EndfieldIntro() {
               className={`relative flex h-[90%] w-[90%] items-center justify-center will-change-transform ${
                 isLocked
                   ? "drop-shadow-[0_0_18px_rgba(255,230,0,0.85)]"
-                  : "drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"
+                  : "drop-shadow-[0_4px_10px_rgba(24,26,31,0.22)] dark:drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"
               }`}
             >
-              <div className="clip-octagon relative h-full w-full overflow-hidden bg-surface p-[3px] dark:bg-[#232730]">
+              <div className="clip-octagon relative h-full w-full overflow-hidden bg-strong/85 p-[2.5px] dark:bg-[#232730]">
                 <div
                   aria-hidden="true"
                   className={`clip-octagon h-full w-full bg-cover bg-center transition-[filter] duration-300 ${
@@ -536,9 +536,9 @@ export function EndfieldIntro() {
                   y1={isMajor ? "38" : "42"}
                   x2="170"
                   y2="47"
-                  stroke={isMajor ? "#FFE600" : "var(--ink-muted)"}
+                  stroke={isMajor ? "var(--accent-text)" : "var(--ink-muted)"}
                   strokeWidth={isMajor ? "2" : "1"}
-                  strokeOpacity={isMajor ? "0.95" : "0.5"}
+                  strokeOpacity={isMajor ? "0.95" : "0.55"}
                   transform={`rotate(${angle} 170 170)`}
                 />
               ))}
@@ -556,8 +556,8 @@ export function EndfieldIntro() {
                 cx="170"
                 cy="170"
                 r="118"
-                stroke="#FFE600"
-                strokeWidth="1.4"
+                stroke="var(--accent-text)"
+                strokeWidth="1.5"
                 strokeDasharray="44 26 12 26"
                 strokeOpacity="0.85"
               />

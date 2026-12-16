@@ -3,8 +3,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { mdxComponents } from "@/components/mdx/MdxComponents"
+import { GiscusComments } from "@/components/post/GiscusComments"
 import { ReadingProgress } from "@/components/post/ReadingProgress"
 import { TableOfContents } from "@/components/post/TableOfContents"
+import { ViewCounter } from "@/components/post/ViewCounter"
 import { ChamferCard } from "@/components/ui/ChamferCard"
 import { TechBadge } from "@/components/ui/TechBadge"
 import { locales } from "@/config/site"
@@ -131,12 +133,12 @@ export default async function PostPage({
           <span>
             {post.wordCount} {dict.common.words}
           </span>
-          {/* VIEW_COUNTER_SLOT */}
+          <ViewCounter slug={post.slug} label={dict.common.views} />
         </div>
       </header>
 
       {post.isFallback && (
-        <div className="mt-6 border border-l-4 border-hairline border-accent bg-surface p-4">
+        <div className="mt-6 border border-l-4 border-hairline border-l-accent bg-surface p-4">
           <p className="font-mono text-xs font-semibold tracking-wider text-accent-text uppercase">
             {dict.post.fallbackTitle}
           </p>
@@ -216,7 +218,13 @@ export default async function PostPage({
             </nav>
           )}
 
-          {/* COMMENTS_SLOT */}
+          <div className="mt-14">
+            <GiscusComments
+              locale={locale}
+              title={dict.post.commentsTitle}
+              unconfiguredMessage={dict.post.giscusUnconfigured}
+            />
+          </div>
         </div>
 
         <aside className="hidden lg:block">

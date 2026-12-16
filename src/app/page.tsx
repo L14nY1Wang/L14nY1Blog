@@ -13,8 +13,8 @@ export default function HomePage() {
   const totalWords = posts.reduce((acc, post) => acc + post.wordCount, 0)
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_272px] xl:gap-16">
+    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_312px]">
         <section aria-label="文章列表" className="min-w-0">
           <HomeFeedClient posts={posts} categories={categories} />
         </section>

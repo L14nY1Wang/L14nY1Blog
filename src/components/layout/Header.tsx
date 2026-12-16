@@ -23,18 +23,47 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/88 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-        {/* Brand */}
+    <header className="sticky top-0 z-40 border-b border-strong/25 bg-canvas/92 backdrop-blur-md dark:border-hairline">
+      {/* Tier 1: Endfield OS Telemetry Rail */}
+      <div className="hidden border-b border-hairline bg-elevated/75 sm:block">
+        <div className="mx-auto flex h-7 max-w-7xl items-center justify-between px-5 font-mono text-[10px] tracking-[0.18em] text-ink-muted uppercase sm:px-6">
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 bg-accent" aria-hidden="true" />
+            <span>
+              ENDFIELD {"//"} L14nY1.LOG {"//"} AI INFRASTRUCTURE
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="bg-hatch-subtle h-2.5 w-20 border border-hairline/80"
+            />
+            <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal"
+              />
+              ONLINE
+            </span>
+            <span aria-hidden="true" className="tracking-widest text-ink-muted/60">
+              — □ ×
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 2: Main Command Navigation Bar */}
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-6">
+        {/* Emblem & Brand */}
         <Link
           href="/"
           className="group flex shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
         >
-          <span className="relative flex h-8 w-8 items-center justify-center border border-strong/25 bg-surface transition-colors group-hover:border-strong">
+          <span className="relative flex h-9 w-9 items-center justify-center border border-strong/30 bg-surface transition-colors group-hover:border-strong">
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="h-4 w-4 text-ink"
+              className="h-5 w-5 text-ink"
               fill="none"
             >
               <polygon
@@ -42,22 +71,28 @@ export function Header() {
                 stroke="currentColor"
                 strokeWidth="1.6"
               />
-              <rect x="9.5" y="9.5" width="5" height="5" fill="#FFE600" />
+              <polygon
+                points="12,5 17,12 12,19 7,12"
+                stroke="currentColor"
+                strokeWidth="1.1"
+                strokeOpacity="0.45"
+              />
+              <rect x="10" y="10" width="4" height="4" fill="#FFE600" />
             </svg>
           </span>
-          <div className="flex items-baseline gap-2.5">
+          <div className="flex items-center gap-2">
             <span className="font-display text-base font-bold tracking-tight text-ink">
               {siteConfig.name}
             </span>
-            <span className="hidden font-mono text-[11px] tracking-[0.14em] text-ink-muted sm:inline">
-              AI INFRA
+            <span className="hidden border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[10px] tracking-[0.14em] text-ink-muted sm:inline">
+              LOG
             </span>
           </div>
         </Link>
 
-        {/* Primary navigation */}
-        <nav aria-label="主导航" className="hidden items-center gap-7 md:flex">
-          {siteConfig.navigation.map((item) => {
+        {/* Numbered Primary Navigation */}
+        <nav aria-label="主导航" className="hidden items-center gap-1 md:flex">
+          {siteConfig.navigation.map((item, idx) => {
             const active = isActive(item.href)
             return (
               <Link
@@ -65,37 +100,41 @@ export function Header() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative py-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
-                  active
-                    ? "text-ink"
-                    : "text-ink-secondary hover:text-ink"
+                  "relative flex items-baseline gap-1.5 px-3.5 py-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
+                  active ? "text-ink" : "text-ink-secondary hover:text-ink"
                 )}
               >
-                {item.label}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute inset-x-0 bottom-0 h-[2.5px] transition-transform duration-200",
-                    active
-                      ? "scale-x-100 bg-accent"
-                      : "scale-x-0 bg-strong/40"
-                  )}
-                />
+                <span className="font-mono text-[11px] text-ink-muted">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span>{item.label}</span>
+                {active && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-3 bottom-0 h-[2.5px] bg-strong dark:bg-accent"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-3 right-1.5 h-1.5 w-1.5 bg-accent"
+                    />
+                  </>
+                )}
               </Link>
             )
           })}
         </nav>
 
-        {/* Right utilities */}
-        <div className="flex items-center gap-2.5">
+        {/* Right Command Controls */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={openSearch}
             className="inline-flex h-9 cursor-pointer items-center gap-2.5 border border-hairline bg-surface px-3 text-xs text-ink-secondary transition-colors hover:border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">搜索</span>
-            <kbd className="hidden font-mono text-[10px] text-ink-muted md:inline">
+            <span className="hidden sm:inline">搜索文章</span>
+            <kbd className="border border-hairline bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
               ⌘K
             </kbd>
           </button>
@@ -119,14 +158,14 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile Drawer */}
       {menuOpen && (
         <div
           id="mobile-nav"
           className="border-t border-hairline bg-surface px-5 py-4 md:hidden"
         >
           <nav aria-label="移动端导航" className="flex flex-col">
-            {siteConfig.navigation.map((item) => {
+            {siteConfig.navigation.map((item, idx) => {
               const active = isActive(item.href)
               return (
                 <Link
@@ -139,7 +178,12 @@ export function Header() {
                     active ? "text-ink" : "text-ink-secondary"
                   )}
                 >
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-ink-muted">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span>{item.label}</span>
+                  </span>
                   {active && (
                     <span aria-hidden="true" className="h-2 w-2 bg-accent" />
                   )}

@@ -43,18 +43,18 @@ export default async function TagPage({
   )
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
+    <div className="mx-auto max-w-5xl px-5 py-10 sm:px-6 sm:py-12">
       <Link
         href="/archive"
-        className="inline-flex items-center gap-1.5 text-xs text-ink-muted transition-colors hover:text-ink"
+        className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-3 py-1.5 text-xs text-ink-secondary transition-colors hover:border-strong hover:text-ink"
       >
         <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
         <span>返回归档</span>
       </Link>
 
-      <header className="mt-6">
-        <p className="font-mono text-xs tracking-[0.18em] text-ink-muted">
-          TAG · {String(matched.length).padStart(2, "0")} 篇
+      <header className="cut-md mt-5 border border-strong/70 bg-surface p-6 sm:p-8 dark:border-hairline">
+        <p className="font-mono text-xs tracking-[0.18em] text-accent-text">
+          TAG {"//"} {String(matched.length).padStart(2, "0")} ENTRIES
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           #{tag}

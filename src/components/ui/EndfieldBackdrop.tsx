@@ -1,65 +1,82 @@
 export function EndfieldBackdrop() {
+  const ticks = ["00", "25", "50", "75", "100"]
+
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
     >
-      {/* Subtle topographic elevation contours — top right */}
+      {/* Architectural topographic elevation contours — top right */}
       <svg
-        viewBox="0 0 600 600"
+        viewBox="0 0 640 640"
         fill="none"
-        className="absolute -top-24 -right-24 h-[520px] w-[520px] text-ink opacity-[0.04] dark:opacity-[0.06]"
+        className="absolute -top-24 -right-24 h-[560px] w-[560px] text-ink opacity-[0.055] dark:opacity-[0.075]"
       >
         <path
-          d="M90 10C150 130 270 150 370 230C470 310 500 420 590 480"
+          d="M70 10C140 135 270 155 375 240C480 325 510 435 610 500"
           stroke="currentColor"
           strokeWidth="1.2"
         />
         <path
-          d="M150 -10C200 100 310 130 400 205C490 280 520 375 610 425"
+          d="M140 -10C195 105 310 135 405 215C500 295 530 390 630 445"
           stroke="currentColor"
           strokeWidth="1.2"
         />
         <path
-          d="M220 -20C260 80 355 110 435 175C515 240 545 320 620 365"
+          d="M215 -20C260 85 360 115 445 185C530 255 560 340 640 385"
           stroke="currentColor"
           strokeWidth="1.2"
         />
         <path
-          d="M295 -20C330 60 405 90 470 145C535 200 565 260 620 300"
+          d="M295 -20C335 65 415 95 485 155C555 215 585 280 645 320"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M380 -20C415 45 480 75 535 125C590 175 615 225 650 260"
           stroke="currentColor"
           strokeWidth="1.2"
         />
       </svg>
 
-      {/* Subtle topographic elevation contours — bottom left */}
+      {/* Architectural topographic elevation contours — bottom left */}
       <svg
-        viewBox="0 0 600 600"
+        viewBox="0 0 640 640"
         fill="none"
-        className="absolute -bottom-32 -left-24 h-[480px] w-[480px] text-ink opacity-[0.035] dark:opacity-[0.055]"
+        className="absolute -bottom-32 -left-24 h-[520px] w-[520px] text-ink opacity-[0.05] dark:opacity-[0.07]"
       >
         <path
-          d="M-20 120C90 175 125 290 215 375C305 460 420 495 520 590"
+          d="M-20 110C95 170 130 290 225 380C320 470 440 505 545 610"
           stroke="currentColor"
           strokeWidth="1.2"
         />
         <path
-          d="M-20 190C70 240 100 340 180 415C260 490 365 525 455 605"
+          d="M-20 185C75 235 105 340 190 420C275 500 385 535 480 620"
           stroke="currentColor"
           strokeWidth="1.2"
         />
         <path
-          d="M-20 265C50 310 80 390 145 455C210 520 305 555 385 620"
+          d="M-20 265C55 310 85 395 155 465C225 535 325 570 410 640"
           stroke="currentColor"
           strokeWidth="1.2"
         />
       </svg>
 
-      {/* Delicate viewport corner registration hairlines (wide screens only) */}
-      <span className="fixed top-20 left-5 hidden h-3 w-3 border-t border-l border-hairline xl:block" />
-      <span className="fixed top-20 right-5 hidden h-3 w-3 border-t border-r border-hairline xl:block" />
-      <span className="fixed bottom-5 left-5 hidden h-3 w-3 border-b border-l border-hairline xl:block" />
-      <span className="fixed right-5 bottom-5 hidden h-3 w-3 border-r border-b border-hairline xl:block" />
+      {/* Wide-viewport precision corner calibration brackets */}
+      <span className="fixed top-24 left-5 hidden h-4 w-4 border-t border-l border-strong/30 xl:block" />
+      <span className="fixed top-24 right-5 hidden h-4 w-4 border-t border-r border-strong/30 xl:block" />
+      <span className="fixed bottom-5 left-5 hidden h-4 w-4 border-b border-l border-strong/30 xl:block" />
+      <span className="fixed right-5 bottom-5 hidden h-4 w-4 border-r border-b border-strong/30 xl:block" />
+
+      {/* Calibrated left-margin micro ruler (2xl screens only, well clear of content) */}
+      <div className="fixed top-1/2 left-5 hidden -translate-y-1/2 flex-col gap-10 border-l border-hairline pl-2 font-mono text-[9px] text-ink-muted/65 2xl:flex">
+        {ticks.map((tick) => (
+          <span key={tick} className="relative flex items-center">
+            <span className="absolute -left-2 h-px w-1.5 bg-strong/35" />
+            {tick}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

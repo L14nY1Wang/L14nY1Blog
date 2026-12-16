@@ -25,13 +25,28 @@ export function HomeFeedClient({ posts, categories }: HomeFeedClientProps) {
   const [leadPost, ...restPosts] = filtered
 
   return (
-    <div>
-      {/* Calm underlined editorial category bar */}
-      <div className="flex items-end justify-between gap-4 border-b border-hairline">
+    <div className="space-y-5">
+      {/* Solid Mechanical Control Header */}
+      <div className="border border-hairline bg-surface px-4 py-3.5 sm:px-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="h-2 w-2 bg-accent" aria-hidden="true" />
+            <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-ink uppercase">
+              FIELD LOG {"//"} DISPATCHES
+            </span>
+            <span className="font-mono text-xs text-ink-muted">
+              [{String(filtered.length).padStart(2, "0")}]
+            </span>
+          </div>
+          <span className="hidden bg-strong px-2.5 py-0.5 font-mono text-[10px] tracking-[0.18em] text-canvas sm:inline-flex dark:bg-elevated dark:text-ink">
+            CYCLE 2026 {"//"} REV 2.0
+          </span>
+        </div>
+
         <div
           role="tablist"
           aria-label="文章分类筛选"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2"
+          className="mt-3 flex flex-wrap items-center gap-2 border-t border-hairline pt-3"
         >
           {["全部", ...categories.map((c) => c.category)].map((category) => {
             const active = activeCategory === category
@@ -43,56 +58,61 @@ export function HomeFeedClient({ posts, categories }: HomeFeedClientProps) {
                 aria-selected={active}
                 onClick={() => setActiveCategory(category)}
                 className={cn(
-                  "relative shrink-0 cursor-pointer pb-3.5 text-sm font-medium transition-colors focus-visible:outline-none",
+                  "cut-sm cursor-pointer border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
                   active
-                    ? "text-ink"
-                    : "text-ink-muted hover:text-ink-secondary"
+                    ? "border-strong bg-accent font-semibold text-accent-ink"
+                    : "border-hairline bg-canvas/60 text-ink-secondary hover:border-strong hover:text-ink"
                 )}
               >
                 {category}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute inset-x-0 bottom-0 h-[2.5px] transition-transform duration-200",
-                    active ? "scale-x-100 bg-accent" : "scale-x-0 bg-strong/30"
-                  )}
-                />
               </button>
             )
           })}
         </div>
-
-        <span className="hidden shrink-0 pb-3.5 font-mono text-xs text-ink-muted sm:inline">
-          {String(filtered.length).padStart(2, "0")} 篇
-        </span>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-8 border border-hairline bg-surface px-6 py-16 text-center text-sm text-ink-muted">
+        <div className="border border-hairline bg-surface px-6 py-16 text-center text-sm text-ink-muted">
           当前分类暂无文章。
         </div>
       ) : (
         <>
-          {/* Lead Editorial Story */}
-          <div className="mt-8">
-            <LeadDispatchCard post={leadPost} />
-          </div>
+          {/* Lead Mechanical Dispatch */}
+          <LeadDispatchCard post={leadPost} indexNumber="01" />
 
-          {/* Airy Editorial Magazine Feed */}
+          {/* Solid High-Tech Editorial Article Cards — ZERO gridline interference behind text */}
           {restPosts.length > 0 && (
-            <div className="mt-8 divide-y divide-hairline border-t border-hairline">
+            <div className="space-y-4">
               {restPosts.map((post, idx) => {
                 const { frontmatter } = post
+                const num = String(idx + 2).padStart(2, "0")
+
                 return (
-                  <article key={post.slug} className="group py-8">
+                  <article
+                    key={post.slug}
+                    className="group relative cut-sm border border-hairline bg-surface transition-colors duration-200 hover:border-strong"
+                  >
+                    {/* Left mechanical indicator rail */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-strong/20 transition-colors duration-200 group-hover:bg-accent"
+                    />
+                    {/* Corner calibration mark */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2 right-2.5 select-none font-mono text-[10px] text-ink-muted/70"
+                    >
+                      +
+                    </span>
+
                     <Link
                       href={`/posts/${post.slug}`}
-                      className="grid items-center gap-6 focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_208px]"
+                      className="grid items-center gap-5 p-5 pl-6 focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_200px] sm:p-6 sm:pl-7"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
-                          <span className="font-mono font-semibold text-accent-text">
-                            {String(idx + 2).padStart(2, "0")}
+                          <span className="font-mono font-bold text-accent-text">
+                            {num} {"//"}
                           </span>
                           <span className="font-medium text-ink-secondary">
                             {frontmatter.category}
@@ -105,11 +125,11 @@ export function HomeFeedClient({ posts, categories }: HomeFeedClientProps) {
                           <span>{post.readingTimeMinutes} 分钟阅读</span>
                         </div>
 
-                        <h3 className="mt-2.5 font-display text-xl leading-[1.35] font-bold tracking-tight text-ink transition-colors group-hover:text-accent-text sm:text-[22px]">
+                        <h3 className="mt-2 font-display text-xl leading-[1.35] font-bold tracking-tight text-ink transition-colors group-hover:text-accent-text">
                           {frontmatter.title}
                         </h3>
 
-                        <p className="mt-2.5 line-clamp-2 text-[15px] leading-[1.75] text-ink-secondary">
+                        <p className="mt-2 line-clamp-2 text-[14.5px] leading-[1.75] text-ink-secondary">
                           {frontmatter.summary}
                         </p>
 
@@ -126,7 +146,7 @@ export function HomeFeedClient({ posts, categories }: HomeFeedClientProps) {
                             src={frontmatter.cover}
                             alt={frontmatter.title}
                             fill
-                            sizes="(max-width: 640px) 100vw, 208px"
+                            sizes="(max-width: 640px) 100vw, 200px"
                             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] dark:brightness-90 dark:contrast-110"
                           />
                           <span
@@ -142,19 +162,23 @@ export function HomeFeedClient({ posts, categories }: HomeFeedClientProps) {
             </div>
           )}
 
-          {/* Clean Archive Link */}
-          <div className="mt-4 border-t border-hairline pt-6">
-            <Link
-              href="/archive"
-              className="group inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-ink"
-            >
-              <span>查看全部归档</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-              />
-            </Link>
-          </div>
+          {/* Solid Archive Bar */}
+          <Link
+            href="/archive"
+            className="group flex items-center justify-between border border-hairline bg-surface px-5 py-3.5 text-sm font-medium text-ink-secondary transition-colors hover:border-strong hover:text-ink"
+          >
+            <span className="flex items-center gap-2.5">
+              <span className="h-1.5 w-1.5 bg-accent" aria-hidden="true" />
+              <span>浏览全部文章归档</span>
+              <span className="font-mono text-xs text-ink-muted">
+                · 共 {String(posts.length).padStart(2, "0")} 篇
+              </span>
+            </span>
+            <ArrowRight
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-accent-text"
+            />
+          </Link>
         </>
       )}
     </div>

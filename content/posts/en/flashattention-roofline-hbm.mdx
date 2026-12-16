@@ -1,0 +1,116 @@
+---
+title: "From Roofline to FlashAttention: GPU Memory Hierarchy & IO-Aware Kernels"
+summary: "Using NVIDIA H100 SXM5 HBM3 bandwidth and on-chip SRAM limits as a baseline, we analyze why standard Attention stalls on memory traffic and how online-softmax tiling cuts HBM IO by an order of magnitude."
+date: "2026-12-10"
+updated: "2026-12-15"
+category: "Kernels & Hardware"
+tags:
+  - CUDA
+  - FlashAttention
+  - Roofline
+  - HBM
+featured: true
+draft: false
+code: "DOC-001"
+---
+
+<Callout type="spec" title="Hardware Baseline // NVIDIA H100 SXM5 (FP16 / BF16)">
+  All roofline ridge points and tiling calculations in this note reference H100 SXM5 theoretical peaks: **989 TFLOP/s** dense FP16 Tensor Core throughput, **3.35 TB/s** HBM3 bandwidth, and **256 KB** combined Shared Memory / L1 SRAM per SM.
+</Callout>
+
+<MetricGrid
+  columns={3}
+  items={[
+    { label: "FP16 TENSOR PEAK", value: "989", unit: "TFLOP/s", delta: "COMPUTE CEIL" },
+    { label: "HBM3 BANDWIDTH", value: "3.35", unit: "TB/s", delta: "MEMORY CEIL" },
+    { label: "ROOFLINE RIDGE", value: "295", unit: "FLOP/Byte", delta: "OP INTENSITY" },
+  ]}
+/>
+
+## Roofline Modeling: Compute-Bound vs Memory-Bound
+
+Before writing a single line of CUDA or Triton, first-principles kernel engineering starts by locating where a workload sits on the roofline. Arithmetic intensity is the ratio of floating-point operations to bytes transferred across HBM:
+
+$$
+I = \frac{\text{FLOPs}}{\text{Bytes}_{\text{HBM}}}, \qquad P_{\text{attainable}} = \min\!\left(P_{\text{peak}},\; I \cdot B_{\text{HBM}}\right)
+$$
+
+For dense FP16 matrix multiplication on H100 SXM5, the ridge point is:
+
+$$
+I_{\text{ridge}} = \frac{989 \times 10^{12}\;\text{FLOP/s}}{3.35 \times 10^{12}\;\text{Byte/s}} \approx 295.2\;\text{FLOP/Byte}
+$$
+
+Any kernel operating below `295 FLOP/Byte` leaves Tensor Cores starved while warps wait on HBM transactions.
+
+### HBM Round-Trip Overhead in Standard Attention
+
+Evaluating $\mathbf{O} = \operatorname{softmax}(\mathbf{Q}\mathbf{K}^\top / \sqrt{d})\mathbf{V}$ naively materializes the intermediate $N \times N$ matrices $\mathbf{S}$ and $\mathbf{P}$ in HBM. At sequence length $N = 8192$ and head dimension $d = 128$, a single FP16 attention head allocates `128 MB` just for $\mathbf{S}$, locking the operator deep in the memory-bound regime.
+
+## Memory Hierarchy & IO-Aware Tiling
+
+FlashAttention keeps $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ tiles resident inside fast on-chip SRAM and fuses matmul, online softmax, and value accumulation into a single pass—never writing $\mathcal{O}(N^2)$ intermediates back to HBM:
+
+```mermaid
+flowchart LR
+    HBM["HBM3 (3.35 TB/s)"] -->|"Load Q_i, K_j, V_j Tiles"| SRAM["On-Chip SRAM (256 KB / SM)"]
+    SRAM -->|"Warp MMA (S_ij = Q_i K_j^T)"| TC["Tensor Core (989 TFLOP/s)"]
+    TC -->|"Online Softmax Rescale"| ACC["Register Accumulator (m_i, l_i, O_i)"]
+    ACC -->|"Loop j = 1..T_c"| SRAM
+    ACC -->|"Write Final O_i Only Once"| HBM
+```
+
+Given usable on-chip SRAM capacity $M$, total HBM traffic drops from $\Theta(Nd + N^2)$ to:
+
+$$
+\text{HBM IO} = \Theta\!\left(\frac{N^2 d^2}{M}\right)
+$$
+
+## Online Softmax & Triton Kernel Diff
+
+Maintaining running row-wise statistics $(m_i, l_i)$ in registers allows exact rescaling by $e^{m_i^{\text{old}} - m_i^{\text{new}}}$ as each $\mathbf{K}_j, \mathbf{V}_j$ tile streams through SRAM:
+
+```python
+import triton
+import triton.language as tl
+
+@triton.jit
+def flash_attn_fwd_kernel(Q, K, V, Out, stride_n, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr):
+    # Initialize per-row running max and normalizer in registers
+    m_i = tl.full([BLOCK_M], float("-inf"), dtype=tl.float32)
+    l_i = tl.zeros([BLOCK_M], dtype=tl.float32)
+    acc = tl.zeros([BLOCK_M, 128], dtype=tl.float32)
+
+    q = tl.load(Q)  # Resident in SRAM / registers across K, V loop
+    for start_n in range(0, stride_n, BLOCK_N):
+        k = tl.load(K + start_n)
+        v = tl.load(V + start_n)
+        scores = tl.dot(q, tl.trans(k)) * 0.0883883476
+        # [!code --]
+        tl.store(S_hbm_ptr + start_n, scores)  # Naive: materializes N x N to HBM
+        # [!code ++]
+        m_ij = tl.maximum(m_i, tl.max(scores, axis=1))  # Online softmax in registers
+        # [!code ++]
+        p = tl.exp(scores - m_ij[:, None])
+        # [!code ++]
+        alpha = tl.exp(m_i - m_ij)
+        # [!code ++]
+        l_i = l_i * alpha + tl.sum(p, axis=1)
+        # [!code ++]
+        acc = acc * alpha[:, None] + tl.dot(p.to(tl.float16), v)
+        m_i = m_ij
+
+    tl.store(Out, (acc / l_i[:, None]).to(tl.float16))
+```
+
+## Architecture Trade-Offs & Utilization
+
+| Kernel Design | HBM IO Complexity | H100 FP16 Peak Utilization | Backward Pass Strategy |
+| :--- | :--- | :--- | :--- |
+| Standard Attention | $\Theta(Nd + N^2)$ | ~12% – 18% | Stores full $\mathbf{P} \in \mathbb{R}^{N \times N}$ |
+| FlashAttention-2 | $\Theta(N^2 d^2 / M)$ | ~35% – 45% | Saves $(m, l)$ only; recomputes tiles |
+| FlashAttention-3 (Warp Spec) | $\Theta(N^2 d^2 / M)$ | ~70% – 75% | TMA async copy + WGMMA pipeline overlap |
+
+<Callout type="note" title="Decode-Phase Caveat">
+  During autoregressive decode ($N_q = 1$), arithmetic intensity remains limited by KV-cache bandwidth. Parallelizing across the KV sequence dimension (FlashDecoding) is required to saturate HBM3 bandwidth at low batch sizes.
+</Callout>

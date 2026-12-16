@@ -1,0 +1,104 @@
+---
+title: "KV-Cache Memory Management & Chunked Prefill Scheduling in LLM Serving"
+summary: "Quantifying KV-cache memory pressure in production LLM serving, examining how paged block tables cut fragmentation below 4%, and using chunked prefill to bound inter-token latency."
+date: "2026-12-14"
+category: "Inference & Serving"
+tags:
+  - Inference
+  - KV-Cache
+  - Scheduling
+  - Memory
+featured: true
+draft: false
+code: "DOC-002"
+---
+
+<MetricGrid
+  columns={3}
+  items={[
+    { label: "LLAMA-3 70B KV (B=32, 4K)", value: "40.0", unit: "GiB", delta: "GQA 8 HEADS" },
+    { label: "PAGED FRAGMENTATION", value: "< 4%", unit: "WASTE", delta: "VS 60%+ NAIVE" },
+    { label: "CHUNK BUDGET", value: "2048", unit: "TOKENS", delta: "ITL BOUNDED" },
+  ]}
+/>
+
+## First-Order KV-Cache Memory Accounting
+
+In production LLM serving, concurrency is almost always capped by **KV-cache HBM capacity** rather than model weights. For a Grouped-Query Attention (GQA) decoder model at batch size $b$ and sequence length $s$, total KV-cache bytes are:
+
+$$
+M_{\text{KV}} = 2 \cdot L \cdot n_{\text{kv}} \cdot d_h \cdot s \cdot b \cdot \text{bytes}
+$$
+
+For Llama-3-70B ($L = 80, n_{\text{kv}} = 8, d_h = 128$, FP16 `2 bytes`), a single `4096`-token sequence consumes `1.25 GiB`; at `32` concurrent requests, KV state alone occupies `40 GiB`. Naive contiguous pre-allocation reserves for worst-case generation length and routinely wastes over 60% of HBM.
+
+## Paged Block Tables & Mixed-Batch Scheduling
+
+Inspired by OS virtual memory paging, modern serving engines partition physical HBM into fixed-size KV blocks (e.g., `16` tokens per block) mapped via per-sequence `BlockTable` indirection. Combining paging with **Chunked Prefill** slices long prompts into bounded chunks piggybacked onto decode steps, preventing prefill spikes from stalling active streams:
+
+```mermaid
+sequenceDiagram
+    participant C as Client Stream
+    participant S as Token-Budget Scheduler
+    participant B as BlockTable Allocator
+    participant G as GPU Worker (PagedAttn)
+
+    C->>S: Enqueue Req (Prompt 4096 tok)
+    S->>B: Reserve Physical KV Blocks (Chunk 1: 1024 tok)
+    B-->>S: Block IDs [104..167]
+    S->>G: Mixed Batch (Decode Tokens + Prefill Chunk 1)
+    G-->>S: Emit Next Decode Tokens (Bounded ITL)
+    S->>B: Free Completed Blocks / Share Prefix Hash
+```
+
+### Token-Budget Mixed Scheduler Reference
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class SequenceState:
+    req_id: str
+    remaining_prefill: int
+    decoded_tokens: int
+    block_ids: list[int]
+
+def build_mixed_batch(
+    running_decode: list[SequenceState],
+    waiting_prefill: list[SequenceState],
+    token_budget: int = 2048,
+) -> list[tuple[str, int]]:
+    batch: list[tuple[str, int]] = []
+    used_tokens = 0
+
+    # 1. Prioritize active decode requests to protect TPOT / ITL SLO
+    for seq in running_decode:
+        if used_tokens + 1 > token_budget:
+            break
+        batch.append((seq.req_id, 1))
+        used_tokens += 1
+
+    # 2. Fill remaining compute budget with chunked prefill slices
+    for seq in waiting_prefill:
+        remaining_budget = token_budget - used_tokens  # [!code highlight]
+        if remaining_budget <= 0:
+            break
+        chunk = min(seq.remaining_prefill, remaining_budget)  # [!code highlight]
+        batch.append((seq.req_id, chunk))
+        used_tokens += chunk
+
+    return batch
+```
+
+## Scheduling Policies & SLO Trade-Offs
+
+| Policy | Throughput (tok/s) | TTFT | Decode TPOT Jitter | Best Fit |
+| :--- | :--- | :--- | :--- | :--- |
+| Static Batching | Low | Poor (head-of-line) | Low | Offline batch jobs |
+| Prefill-Prioritized Continuous | Med-High | Excellent | High (long-prompt stalls) | Short chat prompts |
+| Chunked Prefill + Paged KV | High | Predictable | Very low (hard token cap) | Mixed online workloads |
+| Prefill-Decode Disaggregation | Highest | Independent scaling | Zero cross-interference | Large multi-node clusters |
+
+<Callout type="tip" title="Production Tuning Tip">
+  Enabling **Automatic Prefix Caching (APC)** deduplicates shared system prompts and multi-turn conversation histories via content-addressed physical KV blocks, often cutting prefill compute by 50%–80% in agentic workloads.
+</Callout>

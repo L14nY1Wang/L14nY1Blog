@@ -2,7 +2,7 @@
 title: "多机多卡集合通信拓扑分析：Ring / Tree AllReduce 与 NCCL 调优"
 summary: "解析跨节点分布式训练中 NVLink 与 InfiniBand/RoCE 两级互联带宽差异，对比 Ring 与 Double-Binary-Tree AllReduce 延迟模型，并给出集群通信压测与诊断清单。"
 date: "2026-12-16"
-category: "Distributed Systems"
+category: "分布式系统"
 tags:
   - NCCL
   - Collective
@@ -14,8 +14,8 @@ code: "DOC-003"
 cover: "/images/covers/doc-003-allreduce.jpg"
 ---
 
-<Callout type="warning" title="双语回退演示说明 // ZH-ONLY ENTRY">
-  本篇文档故意仅提供中文版本。切换至英文路由（`/en/posts/distributed-allreduce-topology`）时，系统将自动触发优雅回退逻辑并在顶部展示工业语言提示横幅，确保全站零 404 断链。
+<Callout type="spec" title="集群互联基线 // 2 × 8 H100 (NVSwitch + 8×400G IB)">
+  本文分析基于典型两级层次化 GPU 集群：节点内 NVLink 4.0 单卡双向带宽 **900 GB/s**，节点间配备 8 张 400Gb/s InfiniBand / RoCEv2 网卡（单机聚合出口 **400 GB/s**）。
 </Callout>
 
 <MetricGrid

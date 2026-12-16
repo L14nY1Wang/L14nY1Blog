@@ -1,107 +1,108 @@
 "use client"
 
 import { useState } from "react"
-import { PostCard } from "@/components/post/PostCard"
-import type { Locale } from "@/config/site"
-import type { Dictionary } from "@/i18n"
-import type { PostMeta } from "@/lib/content/types"
-import { cn } from "@/lib/utils"
+import Link from "next/link"
 
-export interface ArchiveFilterProps {
+import type { PostMeta } from "@/lib/content/types"
+import { cn, formatDate } from "@/lib/utils"
+
+interface ArchiveFilterProps {
   posts: PostMeta[]
   categories: { category: string; count: number }[]
-  locale: Locale
-  dict: Dictionary
 }
 
-export function ArchiveFilter({ posts, categories, locale, dict }: ArchiveFilterProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+export function ArchiveFilter({ posts, categories }: ArchiveFilterProps) {
+  const [activeCategory, setActiveCategory] = useState<string>("全部")
 
-  const filteredPosts = selectedCategory
-    ? posts.filter((post) => post.frontmatter.category === selectedCategory)
-    : posts
+  const filtered =
+    activeCategory === "全部"
+      ? posts
+      : posts.filter((post) => post.frontmatter.category === activeCategory)
 
-  const sortedPosts = [...filteredPosts].sort((a, b) =>
-    b.frontmatter.date.localeCompare(a.frontmatter.date),
-  )
-
-  const yearGroups: { year: string; posts: PostMeta[] }[] = []
-  for (const post of sortedPosts) {
+  const groupedByYear = filtered.reduce<Map<string, PostMeta[]>>((map, post) => {
     const year = post.frontmatter.date.slice(0, 4)
-    const last = yearGroups[yearGroups.length - 1]
-    if (last && last.year === year) {
-      last.posts.push(post)
-    } else {
-      yearGroups.push({ year, posts: [post] })
-    }
-  }
+    const list = map.get(year) ?? []
+    list.push(post)
+    map.set(year, list)
+    return map
+  }, new Map())
+
+  const years = Array.from(groupedByYear.keys()).sort((a, b) => b.localeCompare(a))
 
   return (
     <div>
-      <div
-        role="group"
-        aria-label={dict.archive.filterByCategory}
-        className="mb-8 flex flex-wrap items-center gap-2 border-b border-hairline pb-4"
-      >
-        <button
-          type="button"
-          aria-pressed={selectedCategory === null}
-          onClick={() => setSelectedCategory(null)}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
-            selectedCategory === null
-              ? "border-accent bg-accent font-semibold text-accent-ink"
-              : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink",
-          )}
-        >
-          <span>{dict.archive.allCategories}</span>
-          <span className="opacity-60">{String(posts.length).padStart(2, "0")}</span>
-        </button>
-        {categories.map(({ category, count }) => {
-          const active = selectedCategory === category
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-b border-hairline">
+        {["全部", ...categories.map((c) => c.category)].map((category) => {
+          const active = activeCategory === category
           return (
             <button
               key={category}
               type="button"
-              aria-pressed={active}
-              onClick={() => setSelectedCategory(category)}
+              onClick={() => setActiveCategory(category)}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
-                active
-                  ? "border-accent bg-accent font-semibold text-accent-ink"
-                  : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink",
+                "relative shrink-0 cursor-pointer pb-3 text-sm font-medium transition-colors",
+                active ? "text-ink" : "text-ink-muted hover:text-ink-secondary"
               )}
             >
-              <span>{category}</span>
-              <span className="opacity-60">{String(count).padStart(2, "0")}</span>
+              {category}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute inset-x-0 bottom-0 h-[2.5px] transition-transform duration-200",
+                  active ? "scale-x-100 bg-accent" : "scale-x-0 bg-strong/30"
+                )}
+              />
             </button>
           )
         })}
-        <span className="ml-auto font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
-          {String(filteredPosts.length).padStart(2, "0")} {dict.archive.totalPosts}
-        </span>
       </div>
 
-      {yearGroups.length === 0 ? (
-        <p className="border border-hairline bg-surface px-4 py-6 text-sm text-ink-secondary">
-          {dict.common.noResults}
-        </p>
+      {years.length === 0 ? (
+        <p className="mt-10 text-sm text-ink-muted">当前分类暂无文章。</p>
       ) : (
-        yearGroups.map((group) => (
-          <section key={group.year} className="mb-10 last:mb-0">
-            <header className="mb-4 flex items-center gap-4">
-              <h2 className="font-mono text-sm font-semibold tracking-widest text-ink">
-                {group.year} {"//"} {String(group.posts.length).padStart(2, "0")}
-              </h2>
-              <div className="h-px flex-1 bg-hairline" aria-hidden="true" />
-            </header>
-            <div className="grid gap-4">
-              {group.posts.map((post) => (
-                <PostCard key={post.slug} post={post} locale={locale} dict={dict} />
-              ))}
-            </div>
-          </section>
-        ))
+        <div className="mt-10 space-y-12">
+          {years.map((year) => {
+            const yearPosts = groupedByYear.get(year) ?? []
+            return (
+              <section key={year}>
+                <div className="flex items-baseline gap-3">
+                  <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+                    {year}
+                  </h2>
+                  <span className="font-mono text-xs text-ink-muted">
+                    {yearPosts.length} 篇
+                  </span>
+                </div>
+
+                <ul className="mt-4 divide-y divide-hairline border-t border-hairline">
+                  {yearPosts.map((post) => (
+                    <li key={post.slug}>
+                      <Link
+                        href={`/posts/${post.slug}`}
+                        className="group flex flex-col gap-2 py-5 transition-colors sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                      >
+                        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-5">
+                          <time
+                            dateTime={post.frontmatter.date}
+                            className="shrink-0 font-mono text-xs text-ink-muted"
+                          >
+                            {formatDate(post.frontmatter.date)}
+                          </time>
+                          <span className="font-display text-base font-semibold text-ink transition-colors group-hover:text-accent-text sm:text-lg">
+                            {post.frontmatter.title}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-xs text-ink-muted">
+                          {post.frontmatter.category} · {post.readingTimeMinutes} 分钟
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
       )}
     </div>
   )

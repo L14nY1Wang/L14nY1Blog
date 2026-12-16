@@ -1,40 +1,56 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
+
+import { Footer } from "@/components/layout/Footer"
+import { Header } from "@/components/layout/Header"
 import { ThemeProvider } from "@/components/providers/ThemeProvider"
-import { defaultLocale, siteConfig } from "@/config/site"
+import { CommandPalette } from "@/components/search/CommandPalette"
+import { EndfieldBackdrop } from "@/components/ui/EndfieldBackdrop"
+import { siteConfig } from "@/config/site"
+import { getSearchIndex } from "@/lib/content/posts"
 import "./globals.css"
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: siteConfig.name,
-    template: `%s // ${siteConfig.shortName}`,
+    default: `${siteConfig.name} · ${siteConfig.tagline}`,
+    template: `%s · ${siteConfig.shortName}`,
   },
-  description: siteConfig.description[defaultLocale],
+  description: siteConfig.description,
   applicationName: siteConfig.shortName,
   authors: [{ name: siteConfig.author.name, url: siteConfig.author.github }],
   creator: siteConfig.author.name,
   openGraph: {
     type: "website",
     siteName: siteConfig.name,
-    title: siteConfig.name,
-    description: siteConfig.description[defaultLocale],
+    title: `${siteConfig.name} · ${siteConfig.tagline}`,
+    description: siteConfig.description,
     url: siteConfig.url,
     locale: "zh_CN",
   },
   twitter: {
     card: "summary_large_image",
     creator: `@${siteConfig.author.handle}`,
-    title: siteConfig.name,
-    description: siteConfig.description[defaultLocale],
+    title: `${siteConfig.name} · ${siteConfig.tagline}`,
+    description: siteConfig.description,
   },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const searchItems = getSearchIndex()
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
-      <body className="bg-canvas bg-endfield-grid text-ink min-h-screen font-sans antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className="min-h-screen bg-canvas bg-endfield-grid font-sans text-ink antialiased">
+        <ThemeProvider>
+          <div className="relative flex min-h-screen flex-col">
+            <EndfieldBackdrop />
+            <Header />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <CommandPalette items={searchItems} />
+          </div>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -1,76 +1,33 @@
 "use client"
 
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { ArrowRight, Compass, FileText, Moon, Search, Sun, X } from "lucide-react"
 import { useTheme } from "next-themes"
-import { Terminal } from "lucide-react"
-import { siteConfig, type Locale, type NavKey } from "@/config/site"
-import { localizePath, switchLocalePath, type Dictionary } from "@/i18n"
+
+import { siteConfig } from "@/config/site"
 import type { SearchItem } from "@/lib/content/types"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 
-const NAV_KEYS: NavKey[] = ["home", "archive", "projects", "about", "links"]
-
-function persistLocaleCookie(target: Locale) {
-  if (typeof document !== "undefined") {
-    document.cookie = `NEXT_LOCALE=${target}; path=/; max-age=31536000; samesite=lax`
-  }
-}
-
-interface PaletteEntry {
-  key: string
-  kind: "post" | "nav" | "action"
-  label: string
-  post?: SearchItem
-  href?: string
-  action?: "theme" | "locale"
-}
-
-export interface CommandPaletteProps {
-  locale: Locale
-  dict: Dictionary
+interface CommandPaletteProps {
   items: SearchItem[]
 }
 
-export function CommandPalette({ locale, dict, items }: CommandPaletteProps) {
+interface PaletteEntry {
+  id: string
+  section: "posts" | "nav" | "actions"
+  title: string
+  meta?: string
+  onSelect: () => void
+}
+
+export function CommandPalette({ items }: CommandPaletteProps) {
   const router = useRouter()
-  const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault()
-        setQuery("")
-        setActiveIndex(0)
-        setOpen((prev) => !prev)
-        return
-      }
-      if (event.key === "Escape") {
-        setOpen(false)
-        setQuery("")
-        setActiveIndex(0)
-      }
-    }
-
-    function handleOpenEvent() {
-      setQuery("")
-      setActiveIndex(0)
-      setOpen(true)
-    }
-
-    window.addEventListener("keydown", handleKeyDown)
-    window.addEventListener("open-command-palette", handleOpenEvent)
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown)
-      window.removeEventListener("open-command-palette", handleOpenEvent)
-    }
-  }, [])
-
-  if (!open) return null
 
   function closePalette() {
     setOpen(false)
@@ -78,192 +35,216 @@ export function CommandPalette({ locale, dict, items }: CommandPaletteProps) {
     setActiveIndex(0)
   }
 
-  const needle = query.trim().toLowerCase()
-
-  const matchedPosts = items.filter((item) => {
-    if (!needle) return true
-    const haystack = [
-      item.title,
-      item.summary,
-      item.category,
-      ...item.tags,
-      item.code ?? "",
-      ...item.headings,
-    ]
-      .join(" ")
-      .toLowerCase()
-    return haystack.includes(needle)
-  })
-
-  const otherLocale: Locale = locale === "zh" ? "en" : "zh"
-
-  const postEntries: PaletteEntry[] = matchedPosts.map((item) => ({
-    key: `post:${item.slug}`,
-    kind: "post",
-    label: item.title,
-    post: item,
-  }))
-
-  const navEntries: PaletteEntry[] = NAV_KEYS.map((key) => ({
-    key: `nav:${key}`,
-    kind: "nav",
-    label: dict.nav[key],
-    href: localizePath(locale, siteConfig.navigation[key].href),
-  }))
-
-  const actionEntries: PaletteEntry[] = [
-    {
-      key: "action:theme",
-      kind: "action",
-      label: dict.search.toggleTheme,
-      action: "theme",
-    },
-    {
-      key: "action:locale",
-      kind: "action",
-      label: dict.search.switchLocale,
-      action: "locale",
-    },
-  ]
-
-  const flatEntries = [...postEntries, ...navEntries, ...actionEntries]
-  const clampedActiveIndex = Math.min(activeIndex, Math.max(0, flatEntries.length - 1))
-
-  const groups = [
-    {
-      key: "posts",
-      title: dict.search.sectionPosts,
-      entries: postEntries,
-      start: 0,
-      emptyLabel: dict.search.empty,
-    },
-    {
-      key: "navigation",
-      title: dict.search.sectionNavigation,
-      entries: navEntries,
-      start: postEntries.length,
-      emptyLabel: null,
-    },
-    {
-      key: "actions",
-      title: dict.search.sectionActions,
-      entries: actionEntries,
-      start: postEntries.length + navEntries.length,
-      emptyLabel: null,
-    },
-  ]
-
-  function runEntry(entry: PaletteEntry) {
-    if (entry.kind === "post" && entry.post) {
-      router.push(localizePath(locale, `/posts/${entry.post.slug}`))
-    } else if (entry.kind === "nav" && entry.href) {
-      router.push(entry.href)
-    } else if (entry.action === "theme") {
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
-    } else if (entry.action === "locale") {
-      persistLocaleCookie(otherLocale)
-      router.push(switchLocalePath(pathname, otherLocale))
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        setQuery("")
+        setActiveIndex(0)
+        setOpen((prev) => {
+          const next = !prev
+          if (next) requestAnimationFrame(() => inputRef.current?.focus())
+          return next
+        })
+      } else if (e.key === "Escape") {
+        setOpen(false)
+      }
     }
-    closePalette()
+
+    function onOpenEvent() {
+      setQuery("")
+      setActiveIndex(0)
+      setOpen(true)
+      requestAnimationFrame(() => inputRef.current?.focus())
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+    window.addEventListener("open-command-palette", onOpenEvent)
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("open-command-palette", onOpenEvent)
+    }
+  }, [])
+
+  const entries = useMemo<PaletteEntry[]>(() => {
+    const q = query.trim().toLowerCase()
+
+    const matchedPosts: PaletteEntry[] = items
+      .filter((item) => {
+        if (!q) return true
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.summary.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.tags.some((t) => t.toLowerCase().includes(q)) ||
+          item.headings.some((h) => h.toLowerCase().includes(q))
+        )
+      })
+      .slice(0, 6)
+      .map((item) => ({
+        id: `post:${item.slug}`,
+        section: "posts",
+        title: item.title,
+        meta: `${item.category} · ${formatDate(item.date)}`,
+        onSelect: () => {
+          closePalette()
+          router.push(`/posts/${item.slug}`)
+        },
+      }))
+
+    const matchedNav: PaletteEntry[] = siteConfig.navigation
+      .filter((nav) => !q || nav.label.toLowerCase().includes(q) || nav.href.includes(q))
+      .map((nav) => ({
+        id: `nav:${nav.key}`,
+        section: "nav",
+        title: nav.label,
+        meta: nav.href,
+        onSelect: () => {
+          closePalette()
+          router.push(nav.href)
+        },
+      }))
+
+    const actions: PaletteEntry[] = [
+      {
+        id: "action:theme",
+        section: "actions" as const,
+        title: resolvedTheme === "dark" ? "切换至浅色主题" : "切换至深色主题",
+        meta: "THEME",
+        onSelect: () => {
+          setTheme(resolvedTheme === "dark" ? "light" : "dark")
+          closePalette()
+        },
+      },
+    ].filter((a) => !q || a.title.toLowerCase().includes(q) || "theme".includes(q))
+
+    return [...matchedPosts, ...matchedNav, ...actions]
+  }, [items, query, resolvedTheme, router, setTheme])
+
+  const clampedIndex = Math.min(activeIndex, Math.max(0, entries.length - 1))
+
+  if (!open) return null
+
+  const postEntries = entries.filter((e) => e.section === "posts")
+  const navEntries = entries.filter((e) => e.section === "nav")
+  const actionEntries = entries.filter((e) => e.section === "actions")
+
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault()
+      setActiveIndex((prev) => (entries.length ? (prev + 1) % entries.length : 0))
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault()
+      setActiveIndex((prev) =>
+        entries.length ? (prev - 1 + entries.length) % entries.length : 0
+      )
+    } else if (e.key === "Enter" && entries[clampedIndex]) {
+      e.preventDefault()
+      entries[clampedIndex].onSelect()
+    }
   }
 
-  function handlePaletteKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault()
-      if (flatEntries.length === 0) return
-      setActiveIndex((clampedActiveIndex + 1) % flatEntries.length)
-      return
-    }
-    if (event.key === "ArrowUp") {
-      event.preventDefault()
-      if (flatEntries.length === 0) return
-      setActiveIndex((clampedActiveIndex - 1 + flatEntries.length) % flatEntries.length)
-      return
-    }
-    if (event.key === "Enter") {
-      event.preventDefault()
-      const entry = flatEntries[clampedActiveIndex]
-      if (entry) runEntry(entry)
-    }
+  let cursor = 0
+
+  function renderSection(title: string, list: PaletteEntry[]) {
+    if (list.length === 0) return null
+    return (
+      <div className="py-2">
+        <p className="px-4 py-1.5 text-[11px] font-medium text-ink-muted">{title}</p>
+        <ul>
+          {list.map((entry) => {
+            const idx = cursor++
+            const isActive = idx === clampedIndex
+            return (
+              <li key={entry.id}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={entry.onSelect}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition-colors",
+                    isActive
+                      ? "bg-accent text-accent-ink"
+                      : "text-ink hover:bg-elevated/60"
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    {entry.section === "posts" ? (
+                      <FileText aria-hidden="true" className="h-4 w-4 shrink-0 opacity-70" />
+                    ) : entry.section === "nav" ? (
+                      <Compass aria-hidden="true" className="h-4 w-4 shrink-0 opacity-70" />
+                    ) : resolvedTheme === "dark" ? (
+                      <Sun aria-hidden="true" className="h-4 w-4 shrink-0 opacity-70" />
+                    ) : (
+                      <Moon aria-hidden="true" className="h-4 w-4 shrink-0 opacity-70" />
+                    )}
+                    <span className="truncate font-medium">{entry.title}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 font-mono text-xs opacity-70">
+                    {entry.meta && <span className="hidden sm:inline">{entry.meta}</span>}
+                    {isActive && <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    )
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 p-4 pt-[12vh] backdrop-blur-xs"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) closePalette()
+      role="dialog"
+      aria-modal="true"
+      aria-label="全站搜索"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closePalette()
       }}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[14vh] backdrop-blur-xs"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={dict.search.placeholder}
-        className="cut-tr w-full max-w-xl overflow-hidden border border-strong bg-surface shadow-2xl"
-        onKeyDown={handlePaletteKeyDown}
-      >
-        <div className="flex items-center gap-3 border-b border-hairline px-4 py-3">
-          <Terminal aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-text" />
+      <div className="w-full max-w-xl overflow-hidden border border-strong/40 bg-surface shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-hairline px-4 py-3.5">
+          <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
           <input
-            autoFocus
+            ref={inputRef}
             type="text"
             value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
+            onChange={(e) => {
+              setQuery(e.target.value)
               setActiveIndex(0)
             }}
-            placeholder={dict.search.placeholder}
-            aria-label={dict.search.placeholder}
-            className="min-w-0 flex-1 bg-transparent font-mono text-sm text-ink placeholder:text-ink-secondary focus:outline-none"
+            onKeyDown={handleInputKeyDown}
+            placeholder="搜索文章、标签或页面…"
+            className="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
           />
-          <kbd className="shrink-0 border border-hairline px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-secondary">
-            ESC
-          </kbd>
+          <button
+            type="button"
+            onClick={closePalette}
+            aria-label="关闭搜索"
+            className="cursor-pointer p-1 text-ink-muted transition-colors hover:text-ink"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto py-2">
-          {groups.map((group) => (
-            <section key={group.key} className="py-1">
-              <h3 className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-secondary">
-                {group.title}
-              </h3>
-              {group.entries.length === 0 ? (
-                group.emptyLabel ? (
-                  <p className="px-4 py-2 text-sm text-ink-secondary">{group.emptyLabel}</p>
-                ) : null
-              ) : (
-                group.entries.map((entry, offset) => {
-                  const index = group.start + offset
-                  const active = index === clampedActiveIndex
-                  return (
-                    <button
-                      key={entry.key}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => runEntry(entry)}
-                      className={cn(
-                        "flex w-full cursor-pointer items-center justify-between gap-3 border-l-2 px-4 py-2 text-left text-sm transition-colors",
-                        active
-                          ? "border-accent bg-accent/10 text-ink"
-                          : "border-transparent text-ink-secondary hover:text-ink",
-                      )}
-                    >
-                      <span className="truncate">{entry.label}</span>
-                      {entry.kind === "post" && entry.post && (
-                        <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
-                          {entry.post.code ?? entry.post.category}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })
-              )}
-            </section>
-          ))}
+        <div className="max-h-[58vh] divide-y divide-hairline overflow-y-auto">
+          {entries.length === 0 ? (
+            <p className="px-4 py-12 text-center text-sm text-ink-muted">
+              没有找到匹配结果，换个关键词试试。
+            </p>
+          ) : (
+            <>
+              {renderSection("文章", postEntries)}
+              {renderSection("页面", navEntries)}
+              {renderSection("快捷操作", actionEntries)}
+            </>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
-          <span>{dict.search.shortcutHint}</span>
-          <span>{dict.search.escHint}</span>
+        <div className="flex items-center justify-between border-t border-hairline bg-canvas/60 px-4 py-2 font-mono text-[11px] text-ink-muted">
+          <span>↑↓ 选择 · ↵ 打开</span>
+          <span>ESC 关闭</span>
         </div>
       </div>
     </div>

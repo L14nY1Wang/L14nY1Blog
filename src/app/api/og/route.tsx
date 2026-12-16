@@ -1,19 +1,13 @@
 import { ImageResponse } from "next/og";
-import { siteConfig, type Locale } from "@/config/site";
-import { isLocale } from "@/i18n";
+import { siteConfig } from "@/config/site";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const title = (searchParams.get("title")?.trim() || siteConfig.name).slice(0, 180);
   const code = (searchParams.get("code")?.trim() || "SPEC").slice(0, 24);
-  const category = (searchParams.get("category")?.trim() || "AI INFRA")
-    .toUpperCase()
-    .slice(0, 32);
-  const localeParam = searchParams.get("locale");
-  const locale: Locale = localeParam && isLocale(localeParam) ? localeParam : "zh";
+  const category = (searchParams.get("category")?.trim() || "AI INFRA").slice(0, 32);
 
-  const subtitle =
-    locale === "zh" ? "AI 基础设施技术档案" : "AI INFRASTRUCTURE ARCHIVE";
+  const subtitle = "AI 基础设施技术笔记";
   const titleFontSize = title.length > 64 ? 42 : title.length > 36 ? 52 : 64;
 
   return new ImageResponse(

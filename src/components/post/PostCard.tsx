@@ -2,35 +2,21 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
-import { ChamferCard } from "@/components/ui/ChamferCard"
-import { TechBadge } from "@/components/ui/TechBadge"
-import type { Locale } from "@/config/site"
-import { localizePath, type Dictionary } from "@/i18n"
 import type { PostMeta } from "@/lib/content/types"
 import { formatDate } from "@/lib/utils"
 
 interface PostCardProps {
   post: PostMeta
-  locale: Locale
-  dict: Dictionary
-  featured?: boolean
 }
 
-export function PostCard({ post, locale, dict, featured = false }: PostCardProps) {
+export function PostCard({ post }: PostCardProps) {
   const { frontmatter } = post
-  const href = localizePath(locale, `/posts/${post.slug}`)
 
   return (
-    <ChamferCard
-      interactive
-      cut={featured ? "md" : "sm"}
-      cornerMarks={featured}
-      indexLabel={frontmatter.code ?? "LOG"}
-      className="h-full"
-    >
-      <Link href={href} className="flex h-full flex-col gap-4">
+    <article className="group border border-hairline bg-surface transition-colors hover:border-strong/60">
+      <Link href={`/posts/${post.slug}`} className="flex h-full flex-col">
         {frontmatter.cover && (
-          <div className="relative aspect-[16/9] w-full overflow-hidden border border-hairline bg-[#EFF1F4] dark:bg-[#101216]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-hairline bg-[#EFF1F4] dark:bg-[#101216]">
             <Image
               src={frontmatter.cover}
               alt={frontmatter.title}
@@ -38,47 +24,43 @@ export function PostCard({ post, locale, dict, featured = false }: PostCardProps
               sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover transition-transform duration-500 group-hover:scale-[1.03] dark:brightness-90 dark:contrast-110"
             />
-            <span className="absolute top-2 left-2 border border-hairline bg-canvas/90 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.18em] text-ink-secondary uppercase">
-              FIG {"//"} {frontmatter.code ?? "CAD"}
+          </div>
+        )}
+
+        <div className="flex flex-1 flex-col p-6">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
+            <span className="font-medium text-accent-text">
+              {frontmatter.category}
             </span>
+            <span aria-hidden="true">·</span>
+            <time dateTime={frontmatter.date} className="font-mono">
+              {formatDate(frontmatter.date)}
+            </time>
+            <span aria-hidden="true">·</span>
+            <span>{post.readingTimeMinutes} 分钟阅读</span>
           </div>
-        )}
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted">
-          <TechBadge>{frontmatter.category}</TechBadge>
-          {post.isFallback && (
-            <TechBadge variant="accent">{post.sourceLocale.toUpperCase()}</TechBadge>
-          )}
-          <span>{formatDate(frontmatter.date, locale)}</span>
-          <span aria-hidden="true">{"//"}</span>
-          <span>
-            {post.readingTimeMinutes} {dict.common.minRead}
-          </span>
-        </div>
+          <h3 className="mt-2.5 font-display text-xl leading-snug font-bold text-ink transition-colors group-hover:text-accent-text">
+            {frontmatter.title}
+          </h3>
 
-        <h3 className="font-display text-lg leading-snug font-bold text-ink transition-colors group-hover:text-accent-text">
-          {frontmatter.title}
-        </h3>
+          <p className="mt-2.5 line-clamp-2 text-sm leading-[1.75] text-ink-secondary">
+            {frontmatter.summary}
+          </p>
 
-        <p className="line-clamp-2 text-sm leading-relaxed text-ink-secondary">
-          {frontmatter.summary}
-        </p>
-
-        {frontmatter.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {frontmatter.tags.slice(0, 4).map((tag) => (
-              <TechBadge key={tag} variant="telemetry">
-                {tag}
-              </TechBadge>
-            ))}
+          <div className="mt-auto flex items-center justify-between pt-5">
+            <div className="flex flex-wrap gap-2.5 font-mono text-xs text-ink-muted">
+              {frontmatter.tags.slice(0, 3).map((tag) => (
+                <span key={tag}>#{tag}</span>
+              ))}
+            </div>
+            <ArrowRight
+              aria-hidden="true"
+              className="h-4 w-4 text-ink-muted transition-all group-hover:translate-x-1 group-hover:text-accent-text"
+            />
           </div>
-        )}
-
-        <div className="mt-auto flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wider text-ink uppercase transition-colors group-hover:text-accent-text">
-          <span>{dict.common.readMore}</span>
-          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
         </div>
       </Link>
-    </ChamferCard>
+    </article>
   )
 }

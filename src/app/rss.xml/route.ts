@@ -1,11 +1,7 @@
-import { siteConfig, defaultLocale, type Locale } from "@/config/site";
-import { isLocale } from "@/i18n";
+import { siteConfig } from "@/config/site";
 import { getAllPosts } from "@/lib/content/posts";
 
-const CHANNEL_DESCRIPTION: Record<Locale, string> = {
-  zh: "AI 基础设施技术档案",
-  en: "AI INFRASTRUCTURE ARCHIVE",
-};
+export const dynamic = "force-static";
 
 function escapeXml(value: string): string {
   return value
@@ -16,51 +12,57 @@ function escapeXml(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const requestedLocale = searchParams.get("locale");
-  const locale: Locale =
-    requestedLocale && isLocale(requestedLocale) ? requestedLocale : defaultLocale;
+function toRfc822Date(date: string): string {
+  return new Date(`${date}T00:00:00.000Z`).toUTCString();
+}
 
-  const baseUrl = siteConfig.url.replace(/\/$/, "");
-  const localizedBase = `${baseUrl}/${locale}`;
-  const selfUrl = `${baseUrl}/rss.xml?locale=${locale}`;
-  const language = locale === "zh" ? "zh-CN" : "en";
+export async function GET(): Promise<Response> {
+  const baseUrl = siteConfig.url.replace(/\/+$/, "");
+  const posts = getAllPosts();
+  const lastBuildDate =
+    posts.length > 0
+      ? toRfc822Date(posts[0].frontmatter.updated ?? posts[0].frontmatter.date)
+      : new Date().toUTCString();
 
-  const items = getAllPosts(locale).map((post) => {
-    const url = `${localizedBase}/posts/${post.slug}`;
-    const pubDate = new Date(post.frontmatter.date).toUTCString();
+  const items = posts
+    .map((post) => {
+      const url = `${baseUrl}/posts/${post.slug}`;
+      const categories = Array.from(
+        new Set([post.frontmatter.category, ...post.frontmatter.tags]),
+      )
+        .map((category) => `      <category>${escapeXml(category)}</category>`)
+        .join("\n");
 
-    return [
-      "    <item>",
-      `      <title>${escapeXml(post.frontmatter.title)}</title>`,
-      `      <link>${escapeXml(url)}</link>`,
-      `      <guid isPermaLink="true">${escapeXml(url)}</guid>`,
-      `      <pubDate>${pubDate}</pubDate>`,
-      `      <description>${escapeXml(post.frontmatter.summary)}</description>`,
-      `      <category>${escapeXml(post.frontmatter.category)}</category>`,
-      "    </item>",
-    ].join("\n");
-  });
+      return [
+        "    <item>",
+        `      <title>${escapeXml(post.frontmatter.title)}</title>`,
+        `      <link>${escapeXml(url)}</link>`,
+        `      <guid isPermaLink="true">${escapeXml(url)}</guid>`,
+        `      <pubDate>${toRfc822Date(post.frontmatter.date)}</pubDate>`,
+        `      <description>${escapeXml(post.frontmatter.summary)}</description>`,
+        categories,
+        "    </item>",
+      ].join("\n");
+    })
+    .join("\n");
 
-  const xml = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
-    "  <channel>",
-    `    <title>${escapeXml(siteConfig.name)}</title>`,
-    `    <link>${escapeXml(localizedBase)}</link>`,
-    `    <description>${escapeXml(CHANNEL_DESCRIPTION[locale])}</description>`,
-    `    <language>${language}</language>`,
-    `    <atom:link href="${escapeXml(selfUrl)}" rel="self" type="application/rss+xml" />`,
-    ...items,
-    "  </channel>",
-    "</rss>",
-  ].join("\n");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(siteConfig.name)}</title>
+    <link>${escapeXml(baseUrl)}</link>
+    <description>${escapeXml(siteConfig.description)}</description>
+    <language>zh-CN</language>
+    <atom:link href="${escapeXml(`${baseUrl}/rss.xml`)}" rel="self" type="application/rss+xml" />
+    <lastBuildDate>${lastBuildDate}</lastBuildDate>
+${items ? `${items}\n` : ""}  </channel>
+</rss>
+`;
 
   return new Response(xml, {
     headers: {
-      "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
     },
   });
 }

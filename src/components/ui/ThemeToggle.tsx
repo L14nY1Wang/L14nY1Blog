@@ -1,41 +1,44 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { useTheme } from "next-themes"
 import { Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
+
 import { cn } from "@/lib/utils"
 
-const subscribe = () => () => {}
-const getClientSnapshot = () => true
-const getServerSnapshot = () => false
+const emptySubscribe = () => () => {}
 
 export interface ThemeToggleProps {
   className?: string
 }
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
-  const mounted = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
   const { resolvedTheme, setTheme } = useTheme()
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
+
   const isDark = mounted && resolvedTheme === "dark"
-  const label = isDark ? "PROTOCOL-7" : "TALOS-SPEC"
 
   return (
     <button
       type="button"
-      aria-label={`Toggle theme, current ${label}`}
-      aria-pressed={isDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? "切换到浅色主题" : "切换到深色主题"}
+      title={isDark ? "切换到浅色主题" : "切换到深色主题"}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-2 border border-hairline bg-surface px-3 py-1.5 font-mono text-[11px] tracking-wider text-ink-secondary uppercase transition-colors hover:border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
+        "inline-flex h-9 cursor-pointer items-center gap-2 border border-hairline bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
         className
       )}
     >
       {isDark ? (
-        <Moon aria-hidden="true" className="h-3.5 w-3.5" />
+        <Moon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
       ) : (
-        <Sun aria-hidden="true" className="h-3.5 w-3.5" />
+        <Sun aria-hidden="true" className="h-3.5 w-3.5 text-ink" />
       )}
-      <span>{label}</span>
+      <span className="hidden sm:inline">{isDark ? "深色" : "浅色"}</span>
     </button>
   )
 }

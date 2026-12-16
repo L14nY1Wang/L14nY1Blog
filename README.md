@@ -1,28 +1,18 @@
-# L14nY1 // PROTOCOL
+# L14nY1 · AI 基础设施技术笔记
 
-> Arknights: Endfield dual-theme industrial engineering AI Infra blog.
+> 融合《明日方舟：终末地》工业工程美学与克制编辑排版（Awwwards 风格）的个人 AI Infra 技术博客。
 
-A production-ready AI Infra engineering blog built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, **TypeScript**, and **MDX**. Designed around an Arknights: Endfield-inspired industrial aesthetic with two first-class themes: a **Light Blueprint** workspace (default) and a **Dark Tactical Terminal** mode.
+基于 **Next.js 16 (App Router)**、**React 19**、**Tailwind CSS v4**、**TypeScript** 与 **MDX** 构建，原生适配 Vercel 部署。
 
----
+## 核心特性
 
-## Key Features
+- **终末地双主题工程美学**：默认冷白工程图纸（浅色），一键无闪烁切换深色战术终端；搭配微弱地形等高线背景、八角干员徽章头像与文章专属等轴测 CAD 硬件蓝图封面。
+- **克制编辑排版**：高辨识度层级字号、充裕留白、下划线分类导航、清爽的个人侧栏与长文阅读体验（`72ch` 栏宽 + 粘性 TOC + 顶部阅读进度条）。
+- **AI Infra 写作增强**：KaTeX 数学公式、Shiki 双主题语法高亮（行号 / Diff / 一键复制）、随主题联动重绘的 Mermaid 架构图、`<Callout />` 与 `<MetricGrid />` 指标面板。
+- **全站检索与互动**：`Cmd+K` / `Ctrl+K` 终端命令面板、Giscus 双主题评论、Upstash Redis 阅读量统计（本地无环境变量自动降级为内存计数）。
+- **SEO 与订阅**：动态 `/api/og` 工程卡片封面、`/rss.xml`、`/sitemap.xml` 与 `/robots.txt`。
 
-- **Dual Theme System** — Light Blueprint default with a Dark Tactical Terminal toggle (persisted, no flash on load).
-- **ZH / EN i18n** — Full bilingual UI and content routing with graceful fallback when a translation is missing.
-- **MDX Content Pipeline** — Typed frontmatter, custom components, and syntax-highlighted code blocks.
-- **KaTeX** — Inline and block math rendering.
-- **Shiki Dual-Theme + Diff + Copy** — Syntax highlighting that matches both themes, plus diff highlighting and one-click copy.
-- **Dynamic Dual-Theme Mermaid Diagrams** — Architecture and flow diagrams that re-render correctly in Light and Dark modes.
-- **Cmd+K Terminal Command Palette** — Keyboard-first navigation, search, and theme/language switches.
-- **Giscus Dual-Theme Comments** — GitHub Discussions-powered comments that follow the active theme.
-- **Upstash Redis View Counter** — Serverless page views with graceful local in-memory fallback when Redis is not configured.
-- **Dynamic `/api/og` Cards** — Per-post Open Graph images generated at the edge/runtime.
-- **RSS, Sitemap, Robots** — `rss.xml` (supports `?locale=en`), `sitemap.xml`, and `robots.txt` generated automatically.
-
----
-
-## Local Development
+## 本地开发
 
 ```bash
 pnpm install
@@ -32,119 +22,35 @@ pnpm lint
 pnpm build
 ```
 
-Open `http://localhost:3000` after `pnpm dev`.
+## 写作指南
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Start the local dev server |
-| `pnpm typecheck` | Run TypeScript type checking |
-| `pnpm lint` | Run ESLint |
-| `pnpm build` | Production build |
-
----
-
-## Content Authoring
-
-Posts live in:
-
-```text
-content/posts/zh/*.mdx
-content/posts/en/*.mdx
-```
-
-The file name is the slug. Keep the same slug in both locales so language switching works; if an English (or Chinese) translation is absent, the site falls back gracefully to the available locale.
-
-### Frontmatter
+在 `content/posts/` 目录下新增 `.mdx` 文件，文件名即路由 slug（访问路径为 `/posts/<slug>`）：
 
 ```mdx
 ---
-title: "Building a Resilient Inference Pipeline"
-summary: "A practical guide to queueing, backpressure, and observability."
-date: "2026-12-01"
-updated: "2026-12-10"
-category: "Inference & Serving"
-tags: ["Inference", "KV-Cache", "Scheduling"]
+title: "文章标题"
+summary: "文章摘要"
+date: "2026-12-16"
+updated: "2026-12-16"
+category: "算子与硬件"
+tags: ["CUDA", "Roofline"]
 featured: true
 draft: false
 code: "DOC-004"
+cover: "/images/covers/doc-001-flashattention.jpg"
 ---
 ```
 
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| `title` | `string` | Yes | Post title |
-| `summary` | `string` | Yes | SEO description and card summary |
-| `date` | `string` | Yes | ISO date, e.g. `2026-12-01` |
-| `updated` | `string` | No | Optional last-updated ISO date |
-| `category` | `string` | Yes | Primary topic category |
-| `tags` | `string[]` | No | Used for tags and filtering (default `[]`) |
-| `featured` | `boolean` | No | Highlighted on homepage when `true` |
-| `draft` | `boolean` | No | Hidden from production when `true` |
-| `code` | `string` | No | Industrial dossier index, e.g. `DOC-004` |
-| `cover` | `string` | No | Optional cover image path |
+内置 MDX 组件：
+- `<Callout type="note | tip | warning | spec" title="标题">...</Callout>`
+- `<MetricGrid columns={3} items={[{ label, value, unit, delta }]} />`
 
-### MDX Components
+## 环境变量与 Vercel 部署
 
-```mdx
-<Callout type="warning" title="Capacity note">
-  This queue is unbounded by default. Add a max length before production.
-</Callout>
+复制 `.env.example` 为 `.env.local` 按需配置（除 `NEXT_PUBLIC_SITE_URL` 外均为可选，未配置时优雅降级）：
 
-<MetricGrid
-  columns={3}
-  items={[
-    { label: "P99 Latency", value: "184", unit: "ms", delta: "-12%" },
-    { label: "Throughput", value: "2.4k", unit: "req/s", delta: "+8%" },
-    { label: "GPU Util", value: "87%", delta: "+3%" },
-  ]}
-/>
-```
+- `NEXT_PUBLIC_SITE_URL`：站点正式域名
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`：阅读量持久化（Upstash Redis）
+- `NEXT_PUBLIC_GISCUS_REPO` / `REPO_ID` / `CATEGORY` / `CATEGORY_ID`：GitHub Discussions 评论
 
-- `<Callout />` — `type` supports `note | tip | warning | spec`.
-- `<MetricGrid />` — compact KPI telemetry tiles; `unit`, `delta`, and `columns` (`2 | 3 | 4`) are optional.
-
----
-
-## Environment Variables
-
-Copy `.env.example` to `.env.local` and fill in what you need. Everything except `NEXT_PUBLIC_SITE_URL` is optional—the app degrades gracefully.
-
-```bash
-NEXT_PUBLIC_SITE_URL=https://your-domain.com
-
-# Upstash Redis (view counter); falls back to local memory when omitted
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
-
-# Giscus comments
-NEXT_PUBLIC_GISCUS_REPO=
-NEXT_PUBLIC_GISCUS_REPO_ID=
-NEXT_PUBLIC_GISCUS_CATEGORY=
-NEXT_PUBLIC_GISCUS_CATEGORY_ID=
-```
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical site URL for metadata, OG, RSS, and sitemap |
-| `UPSTASH_REDIS_REST_URL` | No | Upstash Redis REST endpoint for view counts |
-| `UPSTASH_REDIS_REST_TOKEN` | No | Upstash Redis REST token |
-| `NEXT_PUBLIC_GISCUS_*` | No | Giscus repo, repo ID, category, and category ID |
-
-Without Redis credentials, the view counter uses an in-process memory store suitable for local development. Without Giscus settings, the comments section is hidden.
-
----
-
-## Deploying to Vercel
-
-1. Push the repository to GitHub/GitLab/Bitbucket.
-2. Import the project in Vercel; the framework preset is auto-detected as **Next.js**.
-3. Add the environment variables above in **Project Settings → Environment Variables** (set `NEXT_PUBLIC_SITE_URL` to your production domain).
-4. Deploy. Build command is `pnpm build`; install command is `pnpm install`.
-
-If you enable Giscus, make sure the repository is public and the Discussions feature is turned on, then copy the IDs from [giscus.app](https://giscus.app).
-
----
-
-## License
-
-MIT
+推送至 GitHub 后在 Vercel 导入仓库即可零配置部署。

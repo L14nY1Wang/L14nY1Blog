@@ -14,18 +14,13 @@ code: "DOC-003"
 cover: "/images/covers/doc-003-allreduce.jpg"
 ---
 
-<Callout type="spec" title="集群互联基线 // 2 × 8 H100 (NVSwitch + 8×400G IB)">
-  本文分析基于典型两级层次化 GPU 集群：节点内 NVLink 4.0 单卡双向带宽 **900 GB/s**，节点间配备 8 张 400Gb/s InfiniBand / RoCEv2 网卡（单机聚合出口 **400 GB/s**）。
-</Callout>
+> **集群互联基线 // 2 × 8 H100 (NVSwitch + 8×400G IB)**：本文分析基于典型两级层次化 GPU 集群：节点内 NVLink 4.0 单卡双向带宽 **900 GB/s**，节点间配备 8 张 400Gb/s InfiniBand / RoCEv2 网卡（单机聚合出口 **400 GB/s**）。
 
-<MetricGrid
-  columns={3}
-  items={[
-    { label: "NVLINK 4.0 (INTRA-NODE)", value: "900", unit: "GB/s", delta: "BI-DIR / GPU" },
-    { label: "8x400G IB (INTER-NODE)", value: "400", unit: "GB/s", delta: "NODE EGRESS" },
-    { label: "ALLREDUCE BUS FACTOR", value: "2(P-1)/P", unit: "RATIO", delta: "ALGO -> BUS BW" },
-  ]}
-/>
+| 互联层级 | 物理带宽 | 典型通信模式 |
+| :--- | :--- | :--- |
+| 节点内 NVLink 4.0 | `900 GB/s` (单卡双向) | Tensor Parallelism AllReduce |
+| 节点间 8×400G IB / RoCEv2 | `400 GB/s` (单机聚合) | Data Parallelism / Pipeline Parallelism |
+| AllReduce 总线换算系数 | `2(P-1)/P` | AlgoBW → BusBW 归一化 |
 
 ## 层次化互联拓扑与带宽不对称性
 

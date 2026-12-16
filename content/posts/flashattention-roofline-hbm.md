@@ -15,18 +15,13 @@ code: "DOC-001"
 cover: "/images/covers/doc-001-flashattention.jpg"
 ---
 
-<Callout type="spec" title="硬件基线 // NVIDIA H100 SXM5 (FP16 / BF16)">
-  本文所有 Roofline 拐点与分块尺寸计算基于 H100 SXM5 理论峰值：FP16 Tensor Core 稠密算力 **989 TFLOP/s**，HBM3 带宽 **3.35 TB/s**，每 SM 片上 SRAM（Shared Memory + L1）**256 KB**。
-</Callout>
+> **硬件基线 // NVIDIA H100 SXM5 (FP16 / BF16)**：本文所有 Roofline 拐点与分块尺寸计算基于 H100 SXM5 理论峰值：FP16 Tensor Core 稠密算力 **989 TFLOP/s**，HBM3 带宽 **3.35 TB/s**，每 SM 片上 SRAM（Shared Memory + L1）**256 KB**。
 
-<MetricGrid
-  columns={3}
-  items={[
-    { label: "FP16 TENSOR PEAK", value: "989", unit: "TFLOP/s", delta: "COMPUTE CEIL" },
-    { label: "HBM3 BANDWIDTH", value: "3.35", unit: "TB/s", delta: "MEMORY CEIL" },
-    { label: "ROOFLINE RIDGE", value: "295", unit: "FLOP/Byte", delta: "OP INTENSITY" },
-  ]}
-/>
+| 关键指标 | 数值 | 说明 |
+| :--- | :--- | :--- |
+| FP16 Tensor Core 峰值 | `989 TFLOP/s` | 稠密矩阵算力上限 |
+| HBM3 显存带宽 | `3.35 TB/s` | 片外访存带宽上限 |
+| Roofline 拐点 | `295 FLOP/Byte` | 算力受限与访存受限分界 |
 
 ## Roofline 建模：算力受限与访存受限的分界
 
@@ -42,7 +37,7 @@ $$
 I_{\text{ridge}} = \frac{989 \times 10^{12}\;\text{FLOP/s}}{3.35 \times 10^{12}\;\text{Byte/s}} \approx 295.2\;\text{FLOP/Byte}
 $$
 
-这意味着只要算子的算术强度低于 `295 FLOP/Byte`，再高的 Tensor Core 峰值算力也会在等待 HBM 数据搬运的过程中空转。
+这意味着只要算子的算术强度 < 295 FLOP/Byte，再高的 Tensor Core 峰值算力也会在等待 HBM 数据搬运的过程中空转。
 
 ### 标准 Attention 的 HBM 往返开销
 
@@ -112,6 +107,4 @@ def flash_attn_fwd_kernel(Q, K, V, Out, stride_n, BLOCK_M: tl.constexpr, BLOCK_N
 | FlashAttention-2 | $\Theta(N^2 d^2 / M)$ | ~35% – 45% | 仅保存 $(m, l)$，反向按块重算 |
 | FlashAttention-3 (Warp Spec) | $\Theta(N^2 d^2 / M)$ | ~70% – 75% | TMA 异步拷贝 + WGMMA 流水重叠 |
 
-<Callout type="note" title="实践建议">
-  在解码阶段（Decode，$N_q = 1$）由于 Query 长度极短，算术强度仍受限于 KV-Cache 带宽，此时需要配合 FlashDecoding 沿 KV 序列维度切分并行度，才能打满 HBM3 带宽。
-</Callout>
+> **实践建议**：在解码阶段（Decode，$N_q = 1$）由于 Query 长度极短，算术强度仍受限于 KV-Cache 带宽，此时需要配合 FlashDecoding 沿 KV 序列维度切分并行度，才能打满 HBM3 带宽。

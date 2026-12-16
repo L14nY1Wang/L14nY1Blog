@@ -14,14 +14,11 @@ code: "DOC-002"
 cover: "/images/covers/doc-002-kv-cache.jpg"
 ---
 
-<MetricGrid
-  columns={3}
-  items={[
-    { label: "LLAMA-3 70B KV (B=32, 4K)", value: "40.0", unit: "GiB", delta: "GQA 8 HEADS" },
-    { label: "PAGED FRAGMENTATION", value: "< 4%", unit: "WASTE", delta: "VS 60%+ NAIVE" },
-    { label: "CHUNK BUDGET", value: "2048", unit: "TOKENS", delta: "ITL BOUNDED" },
-  ]}
-/>
+| 关键指标 | 数值 | 说明 |
+| :--- | :--- | :--- |
+| Llama-3-70B KV 显存 (B=32, 4K) | `40.0 GiB` | GQA 8 KV Heads, FP16 |
+| PagedAttention 碎片率 | `< 4%` | 相比静态预分配降低 60%+ 浪费 |
+| 单步 Chunk Token 预算 | `2048 tokens` | 硬约束 Decode 尾延迟（ITL） |
 
 ## KV-Cache 显存占用的一阶估算
 
@@ -100,6 +97,4 @@ def build_mixed_batch(
 | Chunked Prefill + Paged KV | 高 | 稳定可控 | 极低（预算硬上限） | 混合长短文在线服务 |
 | Prefill-Decode Disaggregation | 最高 | 独立扩缩容 | 零相互干扰 | 大规模多机集群 |
 
-<Callout type="tip" title="工程调优提示">
-  开启 **Automatic Prefix Caching (APC)** 后，多轮对话与相同 System Prompt 的物理 KV Block 可通过内容哈希直接零拷贝复用，在 Agentic 工作流中常能将 Prefill 计算量削减 50%–80%。
-</Callout>
+> **工程调优提示**：开启 **Automatic Prefix Caching (APC)** 后，多轮对话与相同 System Prompt 的物理 KV Block 可通过内容哈希直接零拷贝复用，在 Agentic 工作流中常能将 Prefill 计算量削减 50%–80%。

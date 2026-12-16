@@ -21,9 +21,8 @@ export default function HomePage() {
 
         <div className="lg:sticky lg:top-24">
           <OperatorSidebar
-            postCount={posts.length}
+            posts={posts}
             totalWords={totalWords}
-            latestDate={posts[0]?.frontmatter.date}
             tags={tags}
           />
         </div>

@@ -2,37 +2,140 @@ import Image from "next/image"
 import Link from "next/link"
 import { Github, Mail, Rss, Terminal } from "lucide-react"
 
+import {
+  UpdateHeatmap,
+  type HeatmapCell,
+  type HeatmapEvent,
+} from "@/components/blog/UpdateHeatmap"
 import { BarcodeStamp } from "@/components/ui/BarcodeStamp"
 import { siteConfig } from "@/config/site"
+import type { PostMeta } from "@/lib/content/types"
 import { formatDate } from "@/lib/utils"
 
 interface OperatorSidebarProps {
-  postCount: number
+  posts: PostMeta[]
   totalWords: number
-  latestDate?: string
   tags: { tag: string; count: number }[]
 }
 
-// Compact 14 x 3 Endfield telemetry heartbeat matrix
-const TELEMETRY_MATRIX: (0 | 1 | 2 | 3)[] = [
-  1, 0, 2, 1, 3, 2, 1, 2, 1, 0, 2, 1, 3, 2,
-  2, 3, 1, 2, 1, 0, 2, 3, 1, 2, 0, 3, 2, 1,
-  0, 1, 2, 3, 2, 1, 0, 2, 3, 1, 2, 3, 3, 2,
-]
+const WEEKS_COUNT = 14
 
-const CELL_TONES: Record<0 | 1 | 2 | 3, string> = {
-  0: "bg-elevated border border-hairline/60",
-  1: "bg-ink-muted/35",
-  2: "bg-strong/80 dark:bg-ink/60",
-  3: "bg-accent shadow-[0_0_6px_rgba(255,230,0,0.45)]",
+function toIsoDateUTC(date: Date): string {
+  const y = date.getUTCFullYear()
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0")
+  const d = String(date.getUTCDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+function parseIsoUTC(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number)
+  return new Date(Date.UTC(y, (m || 1) - 1, d || 1))
+}
+
+function buildHeatmapData(posts: PostMeta[]): {
+  weeks: HeatmapCell[][]
+  monthLabels: { colIndex: number; label: string }[]
+  totalEvents: number
+} {
+  const eventsByDate = new Map<string, HeatmapEvent[]>()
+
+  for (const post of posts) {
+    const pubDate = post.frontmatter.date.slice(0, 10)
+    const pubList = eventsByDate.get(pubDate) ?? []
+    pubList.push({
+      slug: post.slug,
+      title: post.frontmatter.title,
+      kind: "publish",
+      wordCount: post.wordCount,
+    })
+    eventsByDate.set(pubDate, pubList)
+
+    if (
+      post.frontmatter.updated &&
+      post.frontmatter.updated.slice(0, 10) !== pubDate
+    ) {
+      const updDate = post.frontmatter.updated.slice(0, 10)
+      const updList = eventsByDate.get(updDate) ?? []
+      updList.push({
+        slug: post.slug,
+        title: post.frontmatter.title,
+        kind: "update",
+        wordCount: post.wordCount,
+      })
+      eventsByDate.set(updDate, updList)
+    }
+  }
+
+  // Anchor to the latest post activity (or today), aligned to Sunday of that week
+  const latestActivityIso = Array.from(eventsByDate.keys()).sort().at(-1)
+  const todayIso = toIsoDateUTC(new Date())
+  const anchorIso =
+    latestActivityIso && latestActivityIso > todayIso
+      ? latestActivityIso
+      : todayIso
+
+  const anchor = parseIsoUTC(anchorIso)
+  const dayOfWeek = anchor.getUTCDay() // 0 = Sun, 1 = Mon ... 6 = Sat
+  const daysUntilSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek
+  const endSunday = new Date(anchor)
+  endSunday.setUTCDate(endSunday.getUTCDate() + daysUntilSunday)
+
+  const totalDays = WEEKS_COUNT * 7
+  const startMonday = new Date(endSunday)
+  startMonday.setUTCDate(startMonday.getUTCDate() - (totalDays - 1))
+
+  const weeks: HeatmapCell[][] = []
+  const monthLabels: { colIndex: number; label: string }[] = []
+  let lastMonth = -1
+  let totalEvents = 0
+
+  for (let w = 0; w < WEEKS_COUNT; w++) {
+    const week: HeatmapCell[] = []
+    for (let d = 0; d < 7; d++) {
+      const current = new Date(startMonday)
+      current.setUTCDate(startMonday.getUTCDate() + w * 7 + d)
+      const iso = toIsoDateUTC(current)
+
+      if (d === 0) {
+        const month = current.getUTCMonth() + 1
+        if (month !== lastMonth) {
+          monthLabels.push({ colIndex: w, label: `${month}月` })
+          lastMonth = month
+        }
+      }
+
+      const events = eventsByDate.get(iso) ?? []
+      totalEvents += events.length
+
+      let level: 0 | 1 | 2 | 3 = 0
+      if (events.length > 0) {
+        const hasPublish = events.some((e) => e.kind === "publish")
+        const maxWords = Math.max(...events.map((e) => e.wordCount))
+        if (events.length >= 2 || (hasPublish && maxWords >= 750)) {
+          level = 3
+        } else if (hasPublish) {
+          level = 2
+        } else {
+          level = 1
+        }
+      }
+
+      week.push({ date: iso, level, events })
+    }
+    weeks.push(week)
+  }
+
+  return { weeks, monthLabels, totalEvents }
 }
 
 export function OperatorSidebar({
-  postCount,
+  posts,
   totalWords,
-  latestDate,
   tags,
 }: OperatorSidebarProps) {
+  const { weeks, monthLabels, totalEvents } = buildHeatmapData(posts)
+  const latestDate = posts[0]?.frontmatter.date
+
   return (
     <aside className="relative cut-tr overflow-hidden border border-strong/70 bg-surface dark:border-hairline">
       {/* Top mechanical dossier bar */}
@@ -164,28 +267,20 @@ export function OperatorSidebar({
           </Link>
         </div>
 
-        {/* Operational Telemetry Matrix */}
+        {/* Real Interactive Blog Update Heatmap */}
         <div className="mt-6 border-t border-hairline pt-5">
-          <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.16em] text-ink-muted uppercase">
-            <span>TELEMETRY MATRIX</span>
-            <span className="text-accent-text">SYNC: OK</span>
-          </div>
+          <UpdateHeatmap
+            weeks={weeks}
+            monthLabels={monthLabels}
+            totalEvents={totalEvents}
+          />
 
-          <div
-            aria-hidden="true"
-            className="mt-2.5 grid grid-cols-14 gap-1 border border-hairline bg-canvas/60 p-2"
-          >
-            {TELEMETRY_MATRIX.map((level, idx) => (
-              <span
-                key={idx}
-                className={`aspect-square w-full ${CELL_TONES[level]}`}
-              />
-            ))}
-          </div>
-
-          <div className="mt-2.5 flex items-center justify-between text-xs text-ink-secondary">
+          <div className="mt-3 flex items-center justify-between text-xs text-ink-secondary">
             <span>
-              <strong className="font-mono font-semibold text-ink">{postCount}</strong> 篇笔记
+              <strong className="font-mono font-semibold text-ink">
+                {posts.length}
+              </strong>{" "}
+              篇笔记
             </span>
             <span>
               <strong className="font-mono font-semibold text-ink">

@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* TALOS-SPEC — light blueprint theme */
+:root {
+  --bg-canvas: #f2f3f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e7e9ee;
+  --border-hairline: #d2d5dc;
+  --border-strong: #181a1f;
+  --ink-primary: #111215;
+  --ink-secondary: #4a4f5b;
+  --ink-muted: #7a8190;
+  --accent-yellow: #ffe600;
+  --accent-yellow-ink: #0e0f12;
+  --accent-text: #b47e00;
+  --accent-signal: #009b72;
+  --accent-danger: #dc2626;
+  --accent-cyan: #0284c7;
+}
+
+/* PROTOCOL-7 — dark tactical terminal theme */
+.dark {
+  --bg-canvas: #0b0c0e;
+  --bg-surface: #131519;
+  --bg-elevated: #1b1e24;
+  --border-hairline: #252a34;
+  --border-strong: #3e4554;
+  --ink-primary: #eceef2;
+  --ink-secondary: #9ca3b2;
+  --ink-muted: #646b7a;
+  --accent-yellow: #ffe600;
+  --accent-yellow-ink: #0b0c0e;
+  --accent-text: #ffe600;
+  --accent-signal: #10b981;
+  --accent-danger: #ef4444;
+  --accent-cyan: #38bdf8;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-hairline: var(--border-hairline);
+  --color-strong: var(--border-strong);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent-yellow);
+  --color-accent-ink: var(--accent-yellow-ink);
+  --color-accent-text: var(--accent-text);
+  --color-signal: var(--accent-signal);
+  --color-danger: var(--accent-danger);
+  --color-cyan: var(--accent-cyan);
+
+  --font-display:
+    "Space Grotesk Variable", "Noto Sans SC", "PingFang SC", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Inter Variable", "Noto Sans SC", "PingFang SC", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+/* Endfield geometry */
+.cut-sm {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% 100%,
+    8px 100%,
+    0 calc(100% - 8px)
+  );
+}
+
+.cut-md {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0 calc(100% - 14px)
+  );
+}
+
+.cut-tr {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+/* Endfield textures */
+.bg-endfield-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--border-hairline) 60%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--border-hairline) 60%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 32px 32px;
+}
+
+.bg-hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--accent-yellow) 0,
+    var(--accent-yellow) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--accent-yellow);
+    color: var(--accent-yellow-ink);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-hairline);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--border-strong);
+  }
+}

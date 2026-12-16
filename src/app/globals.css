@@ -409,14 +409,14 @@
   .prose-endfield pre [data-line] {
     position: relative;
     display: block;
-    padding: 0 1.5rem 0 1.25rem;
+    padding: 0 1.5rem 0 1rem;
   }
 
   .prose-endfield pre > code > [data-line]::before {
     display: inline-block;
-    width: 1.65rem;
-    margin-right: 1.15rem;
-    padding-right: 0.75rem;
+    width: 2.25rem;
+    margin-right: 1.35rem;
+    padding-right: 0.65rem;
     border-right: 1px solid color-mix(in srgb, var(--border-hairline) 75%, transparent);
     color: color-mix(in srgb, var(--ink-muted) 72%, transparent);
     content: counter(code-line);
@@ -467,7 +467,7 @@
   .prose-endfield [data-line].diff.add::after,
   .prose-endfield [data-line].diff.remove::after {
     position: absolute;
-    left: 3.95rem;
+    left: 3.65rem;
     font-family: var(--font-mono);
     font-size: 0.78rem;
     font-weight: 700;

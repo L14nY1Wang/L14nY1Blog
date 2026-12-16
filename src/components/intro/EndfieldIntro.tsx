@@ -4,9 +4,22 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 
 const STORAGE_KEY = "l14ny1-endfield-intro-seen"
-const BOOT_DURATION_MS = 1600
-const HOLD_AT_100_MS = 380
-const SPLIT_DURATION_MS = 700
+const BOOT_DURATION_MS = 1850
+const HOLD_AT_100_MS = 480
+const SPLIT_DURATION_MS = 680
+
+function getRotorAngle(t: number): number {
+  if (t >= 1) return 0
+  if (t <= 0) return -45
+  // Heavy mechanical deceleration from -45deg to 0deg with subtle 0.9deg detent settle
+  if (t < 0.92) {
+    const u = t / 0.92
+    const eased = 1 - Math.pow(1 - u, 2.2)
+    return -45 + eased * 45.9
+  }
+  const settle = (t - 0.92) / 0.08
+  return 0.9 * (1 - settle * settle)
+}
 
 type Phase = "idle" | "booting" | "locked" | "splitting"
 
@@ -25,8 +38,12 @@ export function EndfieldIntro() {
   const pathname = usePathname()
   const [phase, setPhase] = useState<Phase>("idle")
   const [progress, setProgress] = useState(0)
+  const [angleDeg, setAngleDeg] = useState(-45)
   const rafRef = useRef<number | null>(null)
   const timersRef = useRef<number[]>([])
+  const coreRotorRef = useRef<HTMLDivElement | null>(null)
+  const outerRingRef = useRef<SVGGElement | null>(null)
+  const innerRingRef = useRef<SVGGElement | null>(null)
 
   const clearScheduled = useCallback(() => {
     if (rafRef.current !== null) {
@@ -59,6 +76,7 @@ export function EndfieldIntro() {
 
       clearScheduled()
       setProgress(0)
+      setAngleDeg(-45)
       setPhase("booting")
 
       const startTime = performance.now()
@@ -66,14 +84,39 @@ export function EndfieldIntro() {
       const tick = (now: number) => {
         const elapsed = now - startTime
         const t = Math.min(1, elapsed / BOOT_DURATION_MS)
-        const eased = 1 - Math.pow(1 - t, 2.6)
-        const nextVal = Math.min(100, Math.round(eased * 100))
+        const easedProgress = 1 - Math.pow(1 - t, 2.2)
+        const nextVal = Math.min(100, Math.round(easedProgress * 100))
+        const nextAngle = getRotorAngle(t)
+
+        if (coreRotorRef.current) {
+          coreRotorRef.current.style.transform = `rotate(${nextAngle.toFixed(3)}deg)`
+        }
+        if (outerRingRef.current) {
+          const ringAngle = -(nextAngle * 0.5)
+          outerRingRef.current.style.transform = `rotate(${ringAngle.toFixed(3)}deg)`
+        }
+        if (innerRingRef.current) {
+          const innerAngle = nextAngle * 0.75
+          innerRingRef.current.style.transform = `rotate(${innerAngle.toFixed(3)}deg)`
+        }
+
         setProgress(nextVal)
+        setAngleDeg(nextAngle)
 
         if (t < 1) {
           rafRef.current = requestAnimationFrame(tick)
         } else {
+          if (coreRotorRef.current) {
+            coreRotorRef.current.style.transform = "rotate(0deg)"
+          }
+          if (outerRingRef.current) {
+            outerRingRef.current.style.transform = "rotate(0deg)"
+          }
+          if (innerRingRef.current) {
+            innerRingRef.current.style.transform = "rotate(0deg)"
+          }
           setProgress(100)
+          setAngleDeg(0)
           setPhase("locked")
           const splitTimer = window.setTimeout(() => {
             setPhase("splitting")
@@ -227,7 +270,10 @@ export function EndfieldIntro() {
           </div>
 
           <div className="hidden border-r-[3px] border-strong bg-surface/82 px-3 py-1 text-right backdrop-blur-xs sm:block dark:border-accent dark:bg-[#11141B]/80">
-            <p className="font-bold text-ink">SEQ: 0{seqCode}</p>
+            <p className="font-bold text-ink">
+              ALIGN: {angleDeg > 0 ? "+" : ""}
+              {angleDeg.toFixed(1)}° {"//"} 0{seqCode}
+            </p>
             <p className="text-[10px] text-ink-secondary">L14nY1 FIELD LOG</p>
           </div>
         </div>
@@ -410,39 +456,51 @@ export function EndfieldIntro() {
             <span className="absolute right-1.5 bottom-1.5 h-4 w-4 border-r-2 border-b-2 border-strong dark:border-white" />
           </div>
 
-          {/* Solid Clean Backing Octagon (matches Operator Avatar silhouette) */}
+          {/* Recessed Precision Circular Bearing Chamber + Rigid Rotating Octagonal Core (-45deg → 0deg Lock) */}
           <div
-            className={`clip-octagon relative flex h-[84%] w-[84%] items-center justify-center bg-surface p-2 transition-transform duration-200 dark:bg-[#14171F] ${
-              isLocked ? "scale-105" : ""
+            className={`relative flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-strong/60 bg-[#1A1E26] p-2 shadow-[inset_0_6px_20px_rgba(0,0,0,0.65)] transition-all duration-250 dark:border-accent/55 ${
+              isLocked
+                ? "scale-[1.03] border-accent shadow-[inset_0_0_24px_rgba(255,230,0,0.35),0_0_32px_rgba(255,230,0,0.5)]"
+                : ""
             }`}
           >
-            {/* Spinning Stylized Clean CAD Core Artwork */}
-            <div className="clip-octagon relative flex h-full w-full items-center justify-center overflow-hidden bg-[#232730]">
-              <div
-                aria-hidden="true"
-                className={`h-[108%] w-[108%] bg-cover bg-center transition-[filter] duration-200 ${
-                  isLocked
-                    ? "animate-endfield-core-overdrive brightness-120 contrast-115 saturate-135"
-                    : "animate-endfield-core"
-                }`}
-                style={{
-                  backgroundImage: 'url("/images/intro/core-reactor.jpg")',
-                }}
-              />
-              {/* Clean central yellow energy pulse */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 transition-opacity duration-200"
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(255,230,0,0.5) 0%, rgba(255,230,0,0.08) 34%, transparent 64%)",
-                  opacity: isLocked ? 1 : 0.25 + (progress / 100) * 0.45,
-                }}
-              />
+            {/* Rigid Rotating Octagonal Rotor (turns freely inside circular bearing with zero corner clipping) */}
+            <div
+              ref={coreRotorRef}
+              style={{ transform: "rotate(-45deg)" }}
+              className={`relative flex h-[90%] w-[90%] items-center justify-center will-change-transform ${
+                isLocked
+                  ? "drop-shadow-[0_0_18px_rgba(255,230,0,0.85)]"
+                  : "drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"
+              }`}
+            >
+              <div className="clip-octagon relative h-full w-full overflow-hidden bg-surface p-[3px] dark:bg-[#232730]">
+                <div
+                  aria-hidden="true"
+                  className={`clip-octagon h-full w-full bg-cover bg-center transition-[filter] duration-300 ${
+                    isLocked
+                      ? "brightness-115 contrast-115 saturate-130"
+                      : "brightness-100 contrast-105"
+                  }`}
+                  style={{
+                    backgroundImage: 'url("/images/intro/core-reactor.jpg")',
+                  }}
+                />
+                {/* Machined metallic sheen + central yellow core ignition bloom */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(255,230,0,0.58) 0%, rgba(255,230,0,0.1) 34%, transparent 66%)",
+                    opacity: isLocked ? 1 : 0.18 + (progress / 100) * 0.4,
+                  }}
+                />
+              </div>
             </div>
           </div>
 
-          {/* Crisp Graphic Octagon Frame + Counter-Rotating CAD Ticks + 4 Signature Yellow Diamonds */}
+          {/* Crisp Graphic Octagon Frame + Progress-Synced CAD Calibration Rings + 4 Signature Yellow Diamonds */}
           <svg
             aria-hidden="true"
             viewBox="0 0 340 340"
@@ -463,29 +521,41 @@ export function EndfieldIntro() {
               className="dark:stroke-accent/55"
             />
 
-            {/* Subtle Clockwise 72-Tick Calibration Ring */}
-            <g className="animate-endfield-cw">
+            {/* Progress-Synced Counter-Rotating 72-Tick Calibration Ring (+22.5deg → 0deg Lock) */}
+            <g
+              ref={outerRingRef}
+              style={{
+                transformOrigin: "170px 170px",
+                transform: "rotate(22.5deg)",
+              }}
+            >
               {DEGREE_TICKS.map(({ angle, isMajor }) => (
                 <line
                   key={angle}
                   x1="170"
-                  y1={isMajor ? "40" : "44"}
+                  y1={isMajor ? "38" : "42"}
                   x2="170"
-                  y2="49"
+                  y2="47"
                   stroke={isMajor ? "#FFE600" : "var(--ink-muted)"}
                   strokeWidth={isMajor ? "2" : "1"}
-                  strokeOpacity={isMajor ? "0.95" : "0.55"}
+                  strokeOpacity={isMajor ? "0.95" : "0.5"}
                   transform={`rotate(${angle} 170 170)`}
                 />
               ))}
             </g>
 
-            {/* Counter-Clockwise Minimal Optical Aperture Ring */}
-            <g className="animate-endfield-ccw">
+            {/* Progress-Synced Inner Optical Aperture Ring (-33.75deg → 0deg Lock) */}
+            <g
+              ref={innerRingRef}
+              style={{
+                transformOrigin: "170px 170px",
+                transform: "rotate(-33.75deg)",
+              }}
+            >
               <circle
                 cx="170"
                 cy="170"
-                r="112"
+                r="118"
                 stroke="#FFE600"
                 strokeWidth="1.4"
                 strokeDasharray="44 26 12 26"

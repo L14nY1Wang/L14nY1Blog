@@ -2,7 +2,7 @@
 
 import { isValidElement, useRef, useState } from "react"
 import type { ComponentPropsWithoutRef, ReactNode } from "react"
-import { Check, Copy, Terminal } from "lucide-react"
+import { Check, Copy } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -53,48 +53,55 @@ export function CodeBlock({
   }
 
   return (
-    <div className="endfield-code-block cut-tr relative my-7 overflow-hidden border border-hairline border-l-[3px] border-l-strong bg-[#F8F9FB] dark:border-[#2C313E] dark:border-l-accent dark:bg-[#0F1116]">
-      {/* Architectural Code Header — Light Titanium / Dark Obsidian */}
-      <div className="flex items-center justify-between gap-3 border-b border-hairline bg-[#EEF0F4] px-4 py-2 font-mono text-[11px] dark:border-[#252A34] dark:bg-[#171A21]">
+    <div className="endfield-code-block relative my-7 overflow-hidden border border-hairline bg-[#FAFBFD] dark:border-[#262B36] dark:bg-[#0F1116]">
+      {/* Crisp Endfield yellow top-left accent segment */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 z-10 h-[2px] w-14 bg-accent"
+      />
+
+      {/* Refined Engineering Editor Header */}
+      <div className="flex items-center justify-between gap-3 border-b border-hairline bg-[#F1F3F6] px-4 py-2 font-mono text-[11px] dark:border-[#222631] dark:bg-[#151820]">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Terminal
+          <span
             aria-hidden="true"
-            className="h-3.5 w-3.5 shrink-0 text-ink-secondary dark:text-accent"
+            className="h-3 w-[3px] shrink-0 bg-accent"
           />
-          <span className="bg-strong px-1.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-canvas uppercase dark:bg-accent dark:text-accent-ink">
+          <span className="font-semibold tracking-[0.14em] text-ink uppercase">
             {language}
           </span>
           {fileTitle ? (
-            <span className="truncate text-ink-secondary">{fileTitle}</span>
-          ) : (
-            <span className="hidden text-[10px] tracking-[0.16em] text-ink-muted uppercase sm:inline">
-              SOURCE // EXEC
-            </span>
-          )}
+            <>
+              <span aria-hidden="true" className="text-ink-muted/60">
+                /
+              </span>
+              <span className="truncate text-ink-secondary">{fileTitle}</span>
+            </>
+          ) : null}
         </div>
 
         <button
           type="button"
           onClick={copyCode}
           aria-label={copied ? "已复制代码" : "复制代码"}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] text-ink-secondary uppercase transition-colors hover:border-strong hover:bg-accent hover:text-accent-ink dark:border-[#2C3240] dark:bg-[#1F242E] dark:text-[#D2D5DC] dark:hover:border-accent dark:hover:bg-accent dark:hover:text-[#0B0C0E]"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-transparent px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-hairline hover:bg-surface hover:text-ink dark:hover:border-[#323846] dark:hover:bg-[#1D212B]"
         >
           {copied ? (
-            <Check aria-hidden="true" className="h-3 w-3 text-signal" />
+            <Check aria-hidden="true" className="h-3.5 w-3.5 text-signal" />
           ) : (
-            <Copy aria-hidden="true" className="h-3 w-3" />
+            <Copy aria-hidden="true" className="h-3.5 w-3.5" />
           )}
-          <span>{copied ? "COPIED" : "COPY"}</span>
+          <span>{copied ? "已复制" : "复制"}</span>
         </button>
       </div>
 
-      {/* Code Viewport */}
-      <div className="overflow-x-auto">
+      {/* Code Viewport with subtle custom horizontal scrollbar */}
+      <div className="code-scroll overflow-x-auto">
         <pre
           ref={preRef}
           {...props}
           className={cn(
-            "m-0 bg-transparent py-4 font-mono text-[13px] leading-[1.72] text-ink",
+            "m-0 bg-transparent py-4 font-mono text-[13px] leading-[1.75] text-ink",
             className
           )}
         >

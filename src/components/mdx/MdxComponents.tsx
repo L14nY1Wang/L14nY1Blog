@@ -45,10 +45,19 @@ function MdxTable({
   ...props
 }: ComponentPropsWithoutRef<"table">) {
   return (
-    <div className="my-6 overflow-x-auto border border-hairline">
-      <table className={cn("w-full", className)} {...props} />
+    <div className="endfield-spec-table my-7">
+      <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-ink-muted uppercase">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-1.5 w-1.5 bg-strong dark:bg-accent" />
+          <span>SPEC // MATRIX</span>
+        </span>
+        <span>DATA SHEET</span>
+      </div>
+      <div className="overflow-x-auto border-y-2 border-strong bg-surface dark:border-hairline">
+        <table className={cn("w-full", className)} {...props} />
+      </div>
     </div>
-  );
+  )
 }
 
 export const mdxComponents: MdxComponentMap = {

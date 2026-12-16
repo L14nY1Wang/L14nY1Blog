@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 
 const STORAGE_KEY = "l14ny1-endfield-intro-seen"
-const BOOT_DURATION_MS = 1650
+const BOOT_DURATION_MS = 1600
 const HOLD_AT_100_MS = 380
-const SPLIT_DURATION_MS = 720
+const SPLIT_DURATION_MS = 700
 
 type Phase = "idle" | "booting" | "locked" | "splitting"
 
@@ -15,25 +15,10 @@ const DEGREE_TICKS = Array.from({ length: 72 }, (_, idx) => ({
   isMajor: idx % 6 === 0,
 }))
 
-const KERNEL_LOGS = [
-  { at: 6, code: "MEM.01", text: "MOUNT HBM3 // 3.35 TB/S" },
-  { at: 24, code: "NET.02", text: "NVLINK TOPOLOGY SYNC" },
-  { at: 46, code: "INF.03", text: "PAGED KV-CACHE LOCKED" },
-  { at: 68, code: "COL.04", text: "ALLREDUCE RING VERIFIED" },
-  { at: 88, code: "SYS.05", text: "REACTOR CORE IGNITION" },
-]
-
-const EQ_BARS = [
-  { delay: "0ms", height: "58%" },
-  { delay: "90ms", height: "86%" },
-  { delay: "180ms", height: "42%" },
-  { delay: "60ms", height: "96%" },
-  { delay: "220ms", height: "68%" },
-  { delay: "140ms", height: "100%" },
-  { delay: "40ms", height: "74%" },
-  { delay: "190ms", height: "88%" },
-  { delay: "110ms", height: "54%" },
-  { delay: "260ms", height: "78%" },
+const MINIMAL_SIGNALS = [
+  { at: 12, label: "HBM3", state: "SYNC" },
+  { at: 48, label: "NVLINK", state: "LOCK" },
+  { at: 84, label: "CORE", state: "IGNITE" },
 ]
 
 export function EndfieldIntro() {
@@ -81,7 +66,6 @@ export function EndfieldIntro() {
       const tick = (now: number) => {
         const elapsed = now - startTime
         const t = Math.min(1, elapsed / BOOT_DURATION_MS)
-        // Aggressive kinetic ease-out curve
         const eased = 1 - Math.pow(1 - t, 2.6)
         const nextVal = Math.min(100, Math.round(eased * 100))
         setProgress(nextVal)
@@ -168,16 +152,14 @@ export function EndfieldIntro() {
   const isSplitting = phase === "splitting"
   const isLocked = phase === "locked"
   const seqCode = (4.1 + (progress / 100) * 0.892).toFixed(3)
-  const rpm = Math.round(1200 + (progress / 100) * 6480)
-  const tempK = (284.2 + (progress / 100) * 44.6).toFixed(1)
   const stageText =
-    progress < 34
-      ? "ENGAGING HYDRAULIC LOCKS"
-      : progress < 68
-        ? "SPOOLING OPTICAL REACTOR"
+    progress < 36
+      ? "CALIBRATING PROTOCOL"
+      : progress < 76
+        ? "SPOOLING CORE"
         : progress < 100
-          ? "PRESSURIZING AIRLOCK GATE"
-          : "PROTOCOL ONLINE // BREACH OPEN"
+          ? "UNLOCKING GATE"
+          : "ACCESS GRANTED"
 
   return (
     <div
@@ -187,216 +169,169 @@ export function EndfieldIntro() {
         isLocked ? "animate-endfield-impact" : ""
       }`}
     >
-      {/* SECONDARY STAGGERED INNER AIRLOCK FLAPS (PEEL 75ms AFTER MAIN ARMOR) */}
+      {/* SECONDARY STAGGERED INNER AIRLOCK FLAPS (PEEL 75ms AFTER MAIN CAD DOORS) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1/2 border-b-2 border-accent bg-[#111318] transition-transform duration-[660ms] delay-[75ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1/2 border-b-[3px] border-accent bg-[#14171D] transition-transform duration-[640ms] delay-[75ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
         style={{
           transform: isSplitting ? "translateY(-106%)" : "translateY(0%)",
         }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 border-t-2 border-accent bg-[#111318] transition-transform duration-[660ms] delay-[75ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 border-t-[3px] border-accent bg-[#14171D] transition-transform duration-[640ms] delay-[75ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
         style={{
           transform: isSplitting ? "translateY(106%)" : "translateY(0%)",
         }}
       />
 
-      {/* UPPER 3D ARMORED BLAST SHUTTER */}
+      {/* UPPER STYLIZED TECHNICAL-CAD BLAST SHUTTER */}
       <div
-        className="absolute inset-x-0 top-0 z-20 h-1/2 overflow-hidden border-b-2 border-strong/70 bg-canvas shadow-[0_14px_38px_rgba(0,0,0,0.28)] transition-transform duration-[680ms] ease-[cubic-bezier(0.76,0,0.24,1)] dark:border-accent/60"
+        className="absolute inset-x-0 top-0 z-20 h-1/2 overflow-hidden border-b-2 border-strong bg-canvas transition-transform duration-[660ms] ease-[cubic-bezier(0.76,0,0.24,1)] dark:border-accent/70"
         style={{
           transform: isSplitting ? "translateY(-106%)" : "translateY(0%)",
         }}
       >
-        {/* Seamless top half of 2K 3D blast-door artwork */}
+        {/* Seamless top half of stylized CAD blast-gate illustration */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 left-0 h-[200%] w-full bg-cover bg-center"
           style={{ backgroundImage: "var(--intro-gate-img)" }}
         />
-        {/* Subtle technical grid & atmospheric HUD vignette */}
+        {/* Clean blueprint mist to keep foreground crisp & minimalist */}
         <div
           aria-hidden="true"
-          className="bg-endfield-grid pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/45 via-canvas/15 to-canvas/30 dark:from-[#090B0E]/65 dark:via-[#090B0E]/20 dark:to-[#090B0E]/50"
+          className="bg-endfield-grid pointer-events-none absolute inset-0 bg-canvas/28 dark:bg-[#0D1016]/32"
         />
 
-        {/* Top Marching Hazard Caution Belt */}
-        <div className="relative z-10 flex h-4 w-full items-center justify-between border-b border-strong/80 bg-[#111215] px-4 sm:px-8">
+        {/* Top Marching Caution Belt */}
+        <div className="relative z-10 flex h-3.5 w-full items-center justify-between border-b border-strong bg-[#15171D] px-5 sm:px-8">
           <span className="hidden font-mono text-[9px] font-semibold tracking-[0.22em] text-accent uppercase md:inline">
             GATE-01 {"//"} SEALED
           </span>
-          <div className="bg-hazard-endfield animate-hazard-march mx-auto h-full w-full max-w-3xl" />
+          <div className="bg-hazard-endfield animate-hazard-march mx-auto h-full w-full max-w-2xl" />
           <span className="hidden font-mono text-[9px] font-semibold tracking-[0.22em] text-white/75 uppercase md:inline">
-            CLASS-IV ARMOR
+            TALOS-SPEC
           </span>
         </div>
 
-        {/* Top HUD Corner Telemetry Plates */}
-        <div className="relative z-10 mx-auto flex max-w-[1600px] items-start justify-between px-5 pt-4 font-mono text-[11px] tracking-[0.16em] uppercase sm:px-10 sm:pt-5">
-          <div className="cut-sm border border-strong/40 border-l-[3px] border-l-accent bg-surface/88 px-3.5 py-2 shadow-sm backdrop-blur-xs dark:border-hairline dark:border-l-accent dark:bg-[#0D0F14]/84">
+        {/* Minimalist Corner Blueprint Callouts (Frameless) */}
+        <div className="relative z-10 mx-auto flex max-w-[1600px] items-start justify-between px-6 pt-5 font-mono text-[11px] tracking-[0.16em] uppercase sm:px-10">
+          <div className="border-l-[3px] border-strong bg-surface/82 px-3 py-1 backdrop-blur-xs dark:border-accent dark:bg-[#11141B]/80">
             <p className="font-bold text-ink">
-              TALOS-II {"//"} AI.INFRA {"//"} PROTOCOL
+              TALOS-II {"//"} AI.INFRA
             </p>
-            <p className="mt-0.5 text-[10px] text-ink-secondary">
-              GATE STATUS:{" "}
-              <span className="font-semibold text-accent-text">
-                {isLocked ? "OVERRIDE UNLOCKED" : "HYDRAULIC ENGAGED"}
-              </span>
+            <p className="text-[10px] text-ink-secondary">
+              {isLocked ? "PROTOCOL UNLOCKED" : "SYSTEM ENGAGED"}
             </p>
           </div>
 
-          <div className="cut-sm hidden border border-strong/40 border-r-[3px] border-r-strong bg-surface/88 px-3.5 py-2 text-right shadow-sm backdrop-blur-xs sm:block dark:border-hairline dark:border-r-accent dark:bg-[#0D0F14]/84">
-            <p className="font-bold text-ink">
-              SYS.BOOT {"//"} SEQ: 0{seqCode}
-            </p>
-            <p className="mt-0.5 text-[10px] text-ink-secondary">
-              TURBINE: {rpm.toString().padStart(5, "0")} RPM · {tempK}K
-            </p>
+          <div className="hidden border-r-[3px] border-strong bg-surface/82 px-3 py-1 text-right backdrop-blur-xs sm:block dark:border-accent dark:bg-[#11141B]/80">
+            <p className="font-bold text-ink">SEQ: 0{seqCode}</p>
+            <p className="text-[10px] text-ink-secondary">L14nY1 FIELD LOG</p>
           </div>
         </div>
 
-        {/* Left Flank Cascading AI Infra Kernel Boot Log (Desktop) */}
-        <div className="pointer-events-none absolute bottom-6 left-6 z-10 hidden w-72 border border-strong/35 bg-surface/85 p-3 font-mono text-[10px] tracking-[0.1em] backdrop-blur-xs lg:left-10 lg:block dark:border-hairline dark:bg-[#0D0F14]/82">
-          <div className="mb-2 flex items-center justify-between border-b border-hairline pb-1 text-[9px] font-semibold tracking-[0.18em] text-ink-muted uppercase">
-            <span>KERNEL // TELEMETRY</span>
-            <span className="inline-flex items-center gap-1 text-signal">
-              <span className="h-1.5 w-1.5 rounded-full bg-signal" />
-              LIVE
-            </span>
-          </div>
-          <ul className="space-y-1">
-            {KERNEL_LOGS.map((item) => {
-              const active = progress >= item.at
-              return (
-                <li
-                  key={item.code}
-                  className={`flex items-center justify-between transition-opacity duration-200 ${
-                    active ? "opacity-100" : "opacity-25"
+        {/* Ultra-Clean Minimal Telemetry Ticks (Left Margin, Desktop) */}
+        <div className="pointer-events-none absolute bottom-5 left-10 z-10 hidden space-y-1 font-mono text-[10px] tracking-[0.16em] uppercase lg:block">
+          {MINIMAL_SIGNALS.map((sig) => {
+            const active = progress >= sig.at
+            return (
+              <div
+                key={sig.label}
+                className={`inline-flex items-center gap-2 bg-surface/82 px-2.5 py-0.5 backdrop-blur-xs transition-opacity duration-200 dark:bg-[#11141B]/80 ${
+                  active ? "opacity-100" : "opacity-30"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 ${
+                    active ? "bg-accent" : "bg-ink-muted"
                   }`}
-                >
-                  <span className="text-ink-muted">[{item.code}]</span>
-                  <span className="ml-2 flex-1 truncate text-ink">
-                    {item.text}
-                  </span>
-                  <span
-                    className={`ml-2 font-bold ${
-                      active ? "text-accent-text" : "text-ink-muted"
-                    }`}
-                  >
-                    {active ? "OK" : ".."}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-
-        {/* Right Flank Reactor Output Spectrum Meter (Desktop) */}
-        <div className="pointer-events-none absolute right-6 bottom-6 z-10 hidden w-56 border border-strong/35 bg-surface/85 p-3 font-mono text-[10px] backdrop-blur-xs lg:right-10 lg:block dark:border-hairline dark:bg-[#0D0F14]/82">
-          <div className="mb-2 flex items-center justify-between text-[9px] font-semibold tracking-[0.18em] text-ink-muted uppercase">
-            <span>CORE // FLUX</span>
-            <span className="font-bold text-ink">{progress}%</span>
-          </div>
-          <div className="flex h-11 items-end gap-1.5">
-            {EQ_BARS.map((bar, idx) => (
-              <span
-                key={idx}
-                className="animate-endfield-eq flex-1 bg-strong dark:bg-accent"
-                style={{
-                  height: bar.height,
-                  animationDelay: bar.delay,
-                  opacity: progress > idx * 9 ? 0.95 : 0.2,
-                }}
-              />
-            ))}
-          </div>
+                />
+                <span className="font-semibold text-ink">{sig.label}</span>
+                <span className="text-ink-muted">{"//"}</span>
+                <span className="font-bold text-accent-text">{sig.state}</span>
+              </div>
+            )
+          })}
         </div>
       </div>
 
-      {/* LOWER 3D ARMORED BLAST SHUTTER */}
+      {/* LOWER STYLIZED TECHNICAL-CAD BLAST SHUTTER */}
       <div
-        className="absolute inset-x-0 bottom-0 z-20 h-1/2 overflow-hidden border-t-2 border-strong/70 bg-canvas shadow-[0_-14px_38px_rgba(0,0,0,0.28)] transition-transform duration-[680ms] ease-[cubic-bezier(0.76,0,0.24,1)] dark:border-accent/60"
+        className="absolute inset-x-0 bottom-0 z-20 h-1/2 overflow-hidden border-t-2 border-strong bg-canvas transition-transform duration-[660ms] ease-[cubic-bezier(0.76,0,0.24,1)] dark:border-accent/70"
         style={{
           transform: isSplitting ? "translateY(106%)" : "translateY(0%)",
         }}
       >
-        {/* Seamless bottom half of 2K 3D blast-door artwork */}
+        {/* Seamless bottom half of stylized CAD blast-gate illustration */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-0 left-0 h-[200%] w-full bg-cover bg-center"
           style={{ backgroundImage: "var(--intro-gate-img)" }}
         />
-        {/* Subtle technical grid & atmospheric HUD vignette */}
         <div
           aria-hidden="true"
-          className="bg-endfield-grid pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas/55 via-canvas/15 to-canvas/30 dark:from-[#090B0E]/70 dark:via-[#090B0E]/20 dark:to-[#090B0E]/50"
+          className="bg-endfield-grid pointer-events-none absolute inset-0 bg-canvas/28 dark:bg-[#0D1016]/32"
         />
 
-        {/* Bottom-Left Coordinates Plate */}
-        <div className="absolute bottom-8 left-5 z-10 font-mono text-[11px] tracking-[0.16em] uppercase sm:left-10">
-          <div className="cut-sm border border-strong/40 border-l-[3px] border-l-accent bg-surface/88 px-3.5 py-2 shadow-sm backdrop-blur-xs dark:border-hairline dark:border-l-accent dark:bg-[#0D0F14]/84">
-            <p className="font-bold text-ink">
-              SECTOR: TALOS-II {"//"} GRID: 44-09-E
-            </p>
-            <p className="mt-0.5 text-[10px] text-ink-secondary">
-              OPTICAL HANDSHAKE · 60HZ · PRESS ESC TO SKIP
-            </p>
+        {/* Minimalist Bottom-Left Sector Stamp */}
+        <div className="absolute bottom-8 left-6 z-10 font-mono text-[10px] tracking-[0.16em] uppercase sm:left-10">
+          <div className="border-l-[3px] border-strong bg-surface/82 px-3 py-1 backdrop-blur-xs dark:border-accent dark:bg-[#11141B]/80">
+            <span className="font-bold text-ink">
+              SECTOR: TALOS-II {"//"} 44-09-E
+            </span>
           </div>
         </div>
 
-        {/* Bottom Marching Hazard Caution Belt (Reverse Direction) */}
-        <div className="absolute inset-x-0 bottom-0 z-10 flex h-4 w-full items-center justify-between border-t border-strong/80 bg-[#111215] px-4 sm:px-8">
+        {/* Bottom Marching Caution Belt (Reverse) */}
+        <div className="absolute inset-x-0 bottom-0 z-10 flex h-3.5 w-full items-center justify-between border-t border-strong bg-[#15171D] px-5 sm:px-8">
           <span className="hidden font-mono text-[9px] font-semibold tracking-[0.22em] text-white/75 uppercase md:inline">
-            HYDRAULIC RAIL // 02
+            HYDRAULIC GATE
           </span>
-          <div className="bg-hazard-endfield animate-hazard-march-rev mx-auto h-full w-full max-w-3xl" />
+          <div className="bg-hazard-endfield animate-hazard-march-rev mx-auto h-full w-full max-w-2xl" />
           <span className="hidden font-mono text-[9px] font-semibold tracking-[0.22em] text-accent uppercase md:inline">
             ENDFIELD OS
           </span>
         </div>
       </div>
 
-      {/* VERTICAL OPTICAL RADAR SCANLINE SWEEP */}
+      {/* VERTICAL OPTICAL SCANLINE SWEEP */}
       {!isSplitting && (
         <div
           aria-hidden="true"
-          className="animate-endfield-scanline pointer-events-none absolute inset-x-0 top-0 z-25 h-16 bg-gradient-to-b from-transparent via-accent/20 to-accent/55"
+          className="animate-endfield-scanline pointer-events-none absolute inset-x-0 top-0 z-25 h-12 bg-gradient-to-b from-transparent via-accent/18 to-accent/45"
         >
-          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-accent shadow-[0_0_16px_2px_rgba(255,230,0,0.85)]" />
+          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-accent shadow-[0_0_14px_2px_rgba(255,230,0,0.8)]" />
         </div>
       )}
 
-      {/* FULL-WIDTH LUMINOUS YELLOW OPTICAL PLASMA SEAM + OVERDRIVE FLASH */}
+      {/* FULL-WIDTH LUMINOUS YELLOW OPTICAL CUTTING LASER + IGNITION FLASH */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-1/2 z-30 -translate-y-1/2 transition-opacity duration-250"
         style={{ opacity: isSplitting ? 0 : 1 }}
       >
-        {/* Wide luminous plasma bloom */}
         <div
           className={`animate-endfield-laser absolute inset-x-0 top-1/2 -translate-y-1/2 transition-all duration-200 ${
             isLocked
-              ? "h-12 bg-accent/65 blur-[14px]"
-              : "h-4 bg-accent/35 blur-[7px]"
+              ? "h-12 bg-accent/65 blur-[12px]"
+              : "h-3.5 bg-accent/35 blur-[6px]"
           }`}
         />
-        {/* Core cutting beam */}
         <div
           className={`animate-endfield-laser relative w-full transition-all duration-200 ${
             isLocked
-              ? "h-[5px] bg-white shadow-[0_0_32px_8px_rgba(255,230,0,1)]"
-              : "h-[3px] bg-accent shadow-[0_0_20px_3px_rgba(255,230,0,0.95),0_0_1px_1px_rgba(17,18,21,0.45)]"
+              ? "h-[5px] bg-white shadow-[0_0_30px_8px_rgba(255,230,0,1)]"
+              : "h-[3px] bg-accent shadow-[0_0_18px_3px_rgba(255,230,0,0.9),0_0_1px_1px_rgba(21,23,29,0.4)]"
           }`}
         />
-        {/* Ignition overexposure flash */}
         {isLocked && (
-          <div className="animate-endfield-flash absolute inset-x-0 top-1/2 h-36 -translate-y-1/2 bg-gradient-to-b from-transparent via-accent/70 to-transparent" />
+          <div className="animate-endfield-flash absolute inset-x-0 top-1/2 h-32 -translate-y-1/2 bg-gradient-to-b from-transparent via-accent/70 to-transparent" />
         )}
       </div>
 
-      {/* CENTERPIECE: HYDRAULIC CLAMPS + 3D TURBINE REACTOR CORE + CAD RETICLE + L14nY1 PLATE */}
+      {/* CENTERPIECE: OCTAGONAL AVATAR-STYLE CAD CORE + 4 YELLOW DIAMONDS + HYDRAULIC CLAMPS */}
       <div
         className="pointer-events-none absolute inset-0 z-40 transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)]"
         style={{
@@ -404,47 +339,43 @@ export function EndfieldIntro() {
           transform: isSplitting ? "scale(1.85)" : "scale(1)",
         }}
       >
-        {/* Left Hydraulic Locking Clamp (hugs outer octagon cleanly, recoils outward on unlock) */}
+        {/* Sleek Left Hydraulic Clamp */}
         <div
           aria-hidden="true"
-          className="absolute top-1/2 left-1/2 hidden h-28 w-16 -translate-y-1/2 items-center transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex"
+          className="absolute top-1/2 left-1/2 hidden h-24 w-12 -translate-y-1/2 items-center transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex"
           style={{
-            transform: `translate(${isLocked || isSplitting ? "-304px" : "-238px"}, -50%)`,
+            transform: `translate(${isLocked || isSplitting ? "-292px" : "-236px"}, -50%)`,
           }}
         >
           <div className="flex h-full w-full items-center justify-end gap-1.5">
-            <div className="h-20 w-2 bg-accent shadow-[0_0_12px_rgba(255,230,0,0.75)]" />
-            <div className="flex h-28 w-10 flex-col justify-between border-2 border-strong bg-[#15171D]/92 p-1.5 dark:border-accent/80">
-              <span className="h-2 w-full bg-accent" />
-              <span className="h-1 w-full bg-white/30" />
-              <span className="h-1 w-full bg-white/30" />
-              <span className="h-2 w-full bg-accent" />
+            <div className="h-16 w-1.5 bg-accent" />
+            <div className="flex h-24 w-7 flex-col justify-between border-2 border-strong bg-surface p-1 dark:border-accent dark:bg-[#14171F]">
+              <span className="h-2 w-full bg-strong dark:bg-accent" />
+              <span className="h-2 w-full bg-strong dark:bg-accent" />
             </div>
           </div>
         </div>
 
-        {/* Right Hydraulic Locking Clamp (hugs outer octagon cleanly, recoils outward on unlock) */}
+        {/* Sleek Right Hydraulic Clamp */}
         <div
           aria-hidden="true"
-          className="absolute top-1/2 left-1/2 hidden h-28 w-16 -translate-y-1/2 items-center transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex"
+          className="absolute top-1/2 left-1/2 hidden h-24 w-12 -translate-y-1/2 items-center transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex"
           style={{
-            transform: `translate(${isLocked || isSplitting ? "240px" : "174px"}, -50%)`,
+            transform: `translate(${isLocked || isSplitting ? "244px" : "188px"}, -50%)`,
           }}
         >
           <div className="flex h-full w-full items-center justify-start gap-1.5">
-            <div className="flex h-28 w-10 flex-col justify-between border-2 border-strong bg-[#15171D]/92 p-1.5 dark:border-accent/80">
-              <span className="h-2 w-full bg-accent" />
-              <span className="h-1 w-full bg-white/30" />
-              <span className="h-1 w-full bg-white/30" />
-              <span className="h-2 w-full bg-accent" />
+            <div className="flex h-24 w-7 flex-col justify-between border-2 border-strong bg-surface p-1 dark:border-accent dark:bg-[#14171F]">
+              <span className="h-2 w-full bg-strong dark:bg-accent" />
+              <span className="h-2 w-full bg-strong dark:bg-accent" />
             </div>
-            <div className="h-20 w-2 bg-accent shadow-[0_0_12px_rgba(255,230,0,0.75)]" />
+            <div className="h-16 w-1.5 bg-accent" />
           </div>
         </div>
 
-        {/* Central Octagonal Reactor Assembly — Dead-Center on 50% Laser Seam */}
+        {/* Central Octagonal Medallion — Directly Echoes Operator Avatar */}
         <div className="absolute top-1/2 left-1/2 flex h-60 w-60 -translate-x-1/2 -translate-y-1/2 items-center justify-center sm:h-80 sm:w-80">
-          {/* Triple Staggered Shockwave Explosion Rings on 100% Ignition */}
+          {/* Triple Clean Shockwave Explosion Rings at 100% */}
           {isLocked && (
             <>
               <span
@@ -453,179 +384,190 @@ export function EndfieldIntro() {
               />
               <span
                 aria-hidden="true"
-                className="animate-endfield-shockwave absolute inset-6 rounded-full border-2 border-white/90"
-                style={{ animationDelay: "90ms" }}
+                className="animate-endfield-shockwave absolute inset-6 rounded-full border-2 border-white/95"
+                style={{ animationDelay: "85ms" }}
               />
               <span
                 aria-hidden="true"
                 className="animate-endfield-shockwave absolute inset-10 rounded-full border-2 border-accent"
-                style={{ animationDelay: "180ms" }}
+                style={{ animationDelay: "170ms" }}
               />
             </>
           )}
 
-          {/* 4 Dual-Layered Viewfinder Corner Brackets */}
-          <div className="animate-endfield-bracket pointer-events-none absolute -inset-2">
-            <span className="absolute top-0 left-0 h-8 w-8 border-t-[3px] border-l-[3px] border-accent shadow-[-2px_-2px_10px_rgba(255,230,0,0.65)]" />
-            <span className="absolute top-1.5 left-1.5 h-5 w-5 border-t-2 border-l-2 border-strong dark:border-white" />
+          {/* 4 Minimalist Viewfinder Corner Brackets */}
+          <div className="animate-endfield-bracket pointer-events-none absolute -inset-3">
+            <span className="absolute top-0 left-0 h-7 w-7 border-t-[3px] border-l-[3px] border-accent" />
+            <span className="absolute top-1.5 left-1.5 h-4 w-4 border-t-2 border-l-2 border-strong dark:border-white" />
 
-            <span className="absolute top-0 right-0 h-8 w-8 border-t-[3px] border-r-[3px] border-accent shadow-[2px_-2px_10px_rgba(255,230,0,0.65)]" />
-            <span className="absolute top-1.5 right-1.5 h-5 w-5 border-t-2 border-r-2 border-strong dark:border-white" />
+            <span className="absolute top-0 right-0 h-7 w-7 border-t-[3px] border-r-[3px] border-accent" />
+            <span className="absolute top-1.5 right-1.5 h-4 w-4 border-t-2 border-r-2 border-strong dark:border-white" />
 
-            <span className="absolute bottom-0 left-0 h-8 w-8 border-b-[3px] border-l-[3px] border-accent shadow-[-2px_2px_10px_rgba(255,230,0,0.65)]" />
-            <span className="absolute bottom-1.5 left-1.5 h-5 w-5 border-b-2 border-l-2 border-strong dark:border-white" />
+            <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[3px] border-l-[3px] border-accent" />
+            <span className="absolute bottom-1.5 left-1.5 h-4 w-4 border-b-2 border-l-2 border-strong dark:border-white" />
 
-            <span className="absolute right-0 bottom-0 h-8 w-8 border-r-[3px] border-b-[3px] border-accent shadow-[2px_2px_10px_rgba(255,230,0,0.65)]" />
-            <span className="absolute right-1.5 bottom-1.5 h-5 w-5 border-r-2 border-b-2 border-strong dark:border-white" />
+            <span className="absolute right-0 bottom-0 h-7 w-7 border-r-[3px] border-b-[3px] border-accent" />
+            <span className="absolute right-1.5 bottom-1.5 h-4 w-4 border-r-2 border-b-2 border-strong dark:border-white" />
           </div>
 
-          {/* 3D Generated Mechanical Optical Reactor Core (Spins + Ignites at 100%) */}
+          {/* Solid Clean Backing Octagon (matches Operator Avatar silhouette) */}
           <div
-            className={`relative flex h-[76%] w-[76%] items-center justify-center overflow-hidden rounded-full border-2 border-strong bg-[#121418] shadow-[0_0_40px_rgba(0,0,0,0.55)] transition-all duration-200 dark:border-accent/80 ${
-              isLocked
-                ? "scale-105 shadow-[0_0_65px_rgba(255,230,0,0.85)]"
-                : ""
+            className={`clip-octagon relative flex h-[84%] w-[84%] items-center justify-center bg-surface p-2 transition-transform duration-200 dark:bg-[#14171F] ${
+              isLocked ? "scale-105" : ""
             }`}
           >
-            <div
-              aria-hidden="true"
-              className={`h-[106%] w-[106%] bg-cover bg-center transition-[filter] duration-200 ${
-                isLocked
-                  ? "animate-endfield-core-overdrive brightness-125 contrast-125 saturate-150"
-                  : "animate-endfield-core brightness-105 contrast-110"
-              }`}
-              style={{
-                backgroundImage: 'url("/images/intro/core-reactor.jpg")',
-              }}
-            />
-            {/* Core incandescent energy bloom */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full transition-opacity duration-200"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(255,230,0,0.55) 0%, rgba(255,230,0,0.12) 32%, transparent 65%)",
-                opacity: isLocked ? 1 : 0.35 + (progress / 100) * 0.45,
-              }}
-            />
+            {/* Spinning Stylized Clean CAD Core Artwork */}
+            <div className="clip-octagon relative flex h-full w-full items-center justify-center overflow-hidden bg-[#232730]">
+              <div
+                aria-hidden="true"
+                className={`h-[108%] w-[108%] bg-cover bg-center transition-[filter] duration-200 ${
+                  isLocked
+                    ? "animate-endfield-core-overdrive brightness-120 contrast-115 saturate-135"
+                    : "animate-endfield-core"
+                }`}
+                style={{
+                  backgroundImage: 'url("/images/intro/core-reactor.jpg")',
+                }}
+              />
+              {/* Clean central yellow energy pulse */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(255,230,0,0.5) 0%, rgba(255,230,0,0.08) 34%, transparent 64%)",
+                  opacity: isLocked ? 1 : 0.25 + (progress / 100) * 0.45,
+                }}
+              />
+            </div>
           </div>
 
-          {/* Precision Multi-Ring SVG CAD Reticle Overlay */}
+          {/* Crisp Graphic Octagon Frame + Counter-Rotating CAD Ticks + 4 Signature Yellow Diamonds */}
           <svg
             aria-hidden="true"
-            viewBox="0 0 320 320"
-            className="pointer-events-none absolute inset-0 h-full w-full"
+            viewBox="0 0 340 340"
+            className="pointer-events-none absolute -inset-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)]"
             fill="none"
           >
-            {/* Outer Octagonal Tactical Frame */}
+            {/* Bold Clean Octagonal Outline (matching Avatar Frame) */}
             <polygon
-              points="96,12 224,12 308,96 308,224 224,308 96,308 12,224 12,96"
+              points="104,22 236,22 318,104 318,236 236,318 104,318 22,236 22,104"
               stroke="var(--border-strong)"
-              strokeWidth="2.5"
-              className="dark:stroke-white/80"
+              strokeWidth="3.5"
+              className="dark:stroke-white/90"
             />
             <polygon
-              points="102,20 218,20 300,102 300,218 218,300 102,300 20,218 20,102"
-              stroke="#FFE600"
+              points="110,31 230,31 309,110 309,230 230,309 110,309 31,230 31,110"
+              stroke="var(--border-hairline)"
               strokeWidth="1.2"
-              strokeOpacity="0.85"
+              className="dark:stroke-accent/55"
             />
 
-            {/* 4 Heavy Armor Edge Locks */}
-            <line x1="128" y1="14" x2="192" y2="14" stroke="#FFE600" strokeWidth="5" />
-            <line x1="128" y1="306" x2="192" y2="306" stroke="#FFE600" strokeWidth="5" />
-            <line x1="14" y1="128" x2="14" y2="192" stroke="#FFE600" strokeWidth="5" />
-            <line x1="306" y1="128" x2="306" y2="192" stroke="#FFE600" strokeWidth="5" />
-
-            {/* Clockwise Rotating 72-Tick Calibration Ring */}
+            {/* Subtle Clockwise 72-Tick Calibration Ring */}
             <g className="animate-endfield-cw">
-              <circle
-                cx="160"
-                cy="160"
-                r="134"
-                stroke="#FFE600"
-                strokeWidth="1.1"
-                strokeOpacity="0.65"
-              />
               {DEGREE_TICKS.map(({ angle, isMajor }) => (
                 <line
                   key={angle}
-                  x1="160"
-                  y1={isMajor ? "26" : "30"}
-                  x2="160"
-                  y2="37"
-                  stroke={isMajor ? "#FFE600" : "#FFFFFF"}
+                  x1="170"
+                  y1={isMajor ? "40" : "44"}
+                  x2="170"
+                  y2="49"
+                  stroke={isMajor ? "#FFE600" : "var(--ink-muted)"}
                   strokeWidth={isMajor ? "2" : "1"}
-                  strokeOpacity={isMajor ? "0.95" : "0.65"}
-                  transform={`rotate(${angle} 160 160)`}
+                  strokeOpacity={isMajor ? "0.95" : "0.55"}
+                  transform={`rotate(${angle} 170 170)`}
                 />
               ))}
             </g>
 
-            {/* Counter-Clockwise Optical Aperture Ring */}
+            {/* Counter-Clockwise Minimal Optical Aperture Ring */}
             <g className="animate-endfield-ccw">
               <circle
-                cx="160"
-                cy="160"
-                r="102"
+                cx="170"
+                cy="170"
+                r="112"
                 stroke="#FFE600"
-                strokeWidth="1.6"
-                strokeDasharray="52 24 14 24"
+                strokeWidth="1.4"
+                strokeDasharray="44 26 12 26"
                 strokeOpacity="0.85"
-              />
-              <circle
-                cx="160"
-                cy="160"
-                r="68"
-                stroke="#FFFFFF"
-                strokeWidth="1"
-                strokeDasharray="6 6"
-                strokeOpacity="0.6"
               />
             </g>
 
-            {/* Precision Center Crosshair */}
-            <line x1="160" y1="108" x2="160" y2="142" stroke="#FFFFFF" strokeWidth="1.6" strokeOpacity="0.9" />
-            <line x1="160" y1="178" x2="160" y2="212" stroke="#FFFFFF" strokeWidth="1.6" strokeOpacity="0.9" />
-            <line x1="108" y1="160" x2="142" y2="160" stroke="#FFFFFF" strokeWidth="1.6" strokeOpacity="0.9" />
-            <line x1="178" y1="160" x2="212" y2="160" stroke="#FFFFFF" strokeWidth="1.6" strokeOpacity="0.9" />
+            {/* 4 Signature Yellow Diamond Lock-Nodes (N / S / E / W — directly from Avatar!) */}
+            {/* Top Diamond */}
             <polygon
-              points="160,142 178,160 160,178 142,160"
-              stroke="#FFE600"
-              strokeWidth="2"
-              fill="rgba(17,18,21,0.35)"
+              points="170,8 184,22 170,36 156,22"
+              fill="#FFE600"
+              stroke="#15171D"
+              strokeWidth="2.4"
+              className="transition-transform duration-300"
+              style={{
+                transform: isLocked ? "translateY(-14px)" : "translateY(0px)",
+              }}
             />
-            <rect x="155" y="155" width="10" height="10" fill="#FFE600" />
+            {/* Bottom Diamond */}
+            <polygon
+              points="170,304 184,318 170,332 156,318"
+              fill="#FFE600"
+              stroke="#15171D"
+              strokeWidth="2.4"
+              className="transition-transform duration-300"
+              style={{
+                transform: isLocked ? "translateY(14px)" : "translateY(0px)",
+              }}
+            />
+            {/* Left Diamond */}
+            <polygon
+              points="8,170 22,156 36,170 22,184"
+              fill="#FFE600"
+              stroke="#15171D"
+              strokeWidth="2.4"
+              className="transition-transform duration-300"
+              style={{
+                transform: isLocked ? "translateX(-14px)" : "translateX(0px)",
+              }}
+            />
+            {/* Right Diamond */}
+            <polygon
+              points="304,170 318,156 332,170 318,184"
+              fill="#FFE600"
+              stroke="#15171D"
+              strokeWidth="2.4"
+              className="transition-transform duration-300"
+              style={{
+                transform: isLocked ? "translateX(14px)" : "translateX(0px)",
+              }}
+            />
           </svg>
         </div>
 
-        {/* High-Contrast Frosted Tactical Branding + Power Gauge Plate (Anchored Below Reticle) */}
-        <div className="cut-md absolute top-[calc(50%+136px)] left-1/2 w-[calc(100%-2.5rem)] max-w-md -translate-x-1/2 border border-strong/55 bg-surface/92 px-6 py-4 text-center shadow-[0_12px_32px_rgba(0,0,0,0.22)] backdrop-blur-md sm:top-[calc(50%+172px)] dark:border-accent/45 dark:bg-[#0D0F14]/90">
-          <div className="flex items-center justify-center gap-3">
-            <h1 className="animate-endfield-title font-display text-4xl font-bold tracking-[0.08em] text-ink sm:text-[2.75rem]">
+        {/* Clean Architectural Branding + Calibrated Progress Plate */}
+        <div className="cut-sm absolute top-[calc(50%+144px)] left-1/2 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 border-2 border-strong bg-surface/95 px-6 py-3.5 text-center backdrop-blur-xs sm:top-[calc(50%+182px)] dark:border-accent/65 dark:bg-[#11141B]/94">
+          <div className="flex items-center justify-center gap-2.5">
+            <h1 className="animate-endfield-title font-display text-3xl font-bold tracking-[0.08em] text-ink sm:text-4xl">
               L14nY1
             </h1>
             {isLocked && (
-              <span className="bg-accent px-2 py-0.5 font-mono text-[10px] font-extrabold tracking-[0.18em] text-accent-ink uppercase shadow-[0_0_16px_rgba(255,230,0,0.85)]">
+              <span className="bg-accent px-2 py-0.5 font-mono text-[10px] font-extrabold tracking-[0.18em] text-accent-ink uppercase">
                 UNLOCKED
               </span>
             )}
           </div>
 
-          <p className="animate-endfield-title mt-0.5 font-mono text-[10px] font-medium tracking-[0.26em] text-ink-secondary uppercase">
+          <p className="animate-endfield-title mt-0.5 font-mono text-[10px] tracking-[0.24em] text-ink-secondary uppercase">
             AI INFRASTRUCTURE {"//"} FIELD LOG
           </p>
 
-          {/* Calibrated Endfield Power Gauge */}
-          <div className="relative mt-3.5 h-3.5 w-full overflow-hidden border border-strong/80 bg-[#1B1E24] p-0.5 dark:border-accent/60">
+          {/* Crisp Graphic Progress Gauge */}
+          <div className="relative mt-3 h-3 w-full overflow-hidden border border-strong bg-elevated p-0.5 dark:border-hairline dark:bg-[#1A1E27]">
             <div
-              className="h-full bg-accent shadow-[0_0_14px_rgba(255,230,0,0.85)] transition-[width] duration-75 ease-out"
+              className="h-full bg-accent transition-[width] duration-75 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
 
-          <div className="mt-2 flex items-center justify-between font-mono text-[10px] tracking-[0.14em] uppercase">
-            <span className="font-semibold text-ink-secondary">{stageText}</span>
+          <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tracking-[0.14em] uppercase">
+            <span className="font-medium text-ink-secondary">{stageText}</span>
             <span className="font-bold text-ink">
               {progress.toString().padStart(3, "0")}%
             </span>
@@ -633,7 +575,7 @@ export function EndfieldIntro() {
         </div>
       </div>
 
-      {/* FLOATING HIGH-CONTRAST [SKIP] TRIGGER (FADES OUT AS DOORS SPLIT) */}
+      {/* CLEAN FLOATING [SKIP] BUTTON (FADES OUT AS DOORS SPLIT) */}
       <button
         type="button"
         onClick={finishImmediately}
@@ -641,16 +583,8 @@ export function EndfieldIntro() {
           opacity: isSplitting ? 0 : 1,
           pointerEvents: isSplitting ? "none" : "auto",
         }}
-        className="group fixed right-5 bottom-8 z-50 cursor-pointer border border-strong/70 bg-surface/92 px-4 py-2 font-mono text-xs font-bold tracking-[0.2em] text-ink shadow-md backdrop-blur-xs transition-all duration-200 hover:border-accent hover:bg-accent hover:text-accent-ink sm:right-10 dark:border-accent/60 dark:bg-[#0D0F14]/90"
+        className="group fixed right-6 bottom-8 z-50 cursor-pointer border-2 border-strong bg-surface/95 px-4 py-1.5 font-mono text-xs font-bold tracking-[0.2em] text-ink transition-all duration-200 hover:bg-accent hover:text-accent-ink sm:right-10 dark:border-accent/70 dark:bg-[#11141B]/94"
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-px -left-px h-2.5 w-2.5 border-t-2 border-l-2 border-accent"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-px -bottom-px h-2.5 w-2.5 border-r-2 border-b-2 border-accent"
-        />
         [SKIP]
       </button>
     </div>

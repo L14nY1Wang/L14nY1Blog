@@ -1,18 +1,14 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency Cloudflare R2 image uploader (AWS Signature V4 + native fetch).
- * Designed for VS Code + macOS Markdown writing workflow.
+ * Zero-dependency Cloudflare R2 image uploader for VS Code + macOS Markdown writing.
+ *
+ * Supports two upload backends automatically:
+ *   1. Direct S3 (AWS Signature V4 + native fetch) — when R2_ACCESS_KEY_ID & R2_SECRET_ACCESS_KEY are set.
+ *   2. Wrangler OAuth fallback (`npx wrangler r2 object put --remote`) — works immediately after `npx wrangler login`!
  *
  * Usage:
  *   pnpm upload-img <image1> [image2 ...] [--alt "图片说明"] [--prefix posts]
  *   pnpm upload-clip [--alt "图片说明"] [--prefix posts]
- *
- * Required env vars (auto-loaded from repo .env.local / .env):
- *   R2_ACCOUNT_ID
- *   R2_ACCESS_KEY_ID
- *   R2_SECRET_ACCESS_KEY
- *   R2_BUCKET
- *   R2_PUBLIC_URL   (e.g. https://pub-xxxx.r2.dev or https://img.yourdomain.com)
  */
 import crypto from "node:crypto"
 import fs from "node:fs"
@@ -70,7 +66,7 @@ function extractMacClipboardImage() {
     "try",
     "  set imgData to the clipboard as «class PNGf»",
     "on error",
-    "  error \"NO_IMAGE\"",
+    '  error "NO_IMAGE"',
     "end try",
     "set f to open for access outPath with write permission",
     "set eof of f to 0",
@@ -136,53 +132,28 @@ const publicUrlBase = (
   ?.trim()
   .replace(/\/+$/, "")
 
-const missing = [
-  ["R2_ACCOUNT_ID", accountId],
-  ["R2_ACCESS_KEY_ID", accessKeyId],
-  ["R2_SECRET_ACCESS_KEY", secretAccessKey],
+const missingBase = [
   ["R2_BUCKET", bucket],
   ["R2_PUBLIC_URL", publicUrlBase],
 ]
   .filter(([, val]) => !val)
   .map(([k]) => k)
 
-if (missing.length > 0) {
+if (missingBase.length > 0) {
   console.error(
-    `缺少 Cloudflare R2 环境变量（请在 ${path.join(REPO_ROOT, ".env.local")} 中配置）:\n  - ${missing.join("\n  - ")}`
+    `缺少 Cloudflare R2 基础配置（请在 ${path.join(REPO_ROOT, ".env.local")} 中配置）:\n  - ${missingBase.join("\n  - ")}`
   )
   process.exit(1)
 }
 
+const useDirectS3 = Boolean(accountId && accessKeyId && secretAccessKey)
+
 const hmac = (key, data) =>
   crypto.createHmac("sha256", key).update(data).digest()
 
-async function uploadOne(filePath, forcedBaseName = null) {
-  const resolvedFile = path.resolve(filePath)
-  if (!fs.existsSync(resolvedFile)) {
-    throw new Error(`找不到文件: ${resolvedFile}`)
-  }
-
-  const ext = path.extname(resolvedFile).toLowerCase()
-  const contentType = MIME_MAP[ext] ?? "application/octet-stream"
-  const baseName =
-    forcedBaseName ??
-    (path
-      .basename(resolvedFile, ext)
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]+/g, "-")
-      .replace(/^-+|-+$/g, "") ||
-      "image")
-
+async function uploadViaS3(body, objectKey, contentType) {
   const now = new Date()
-  const yyyy = String(now.getUTCFullYear())
-  const mm = String(now.getUTCMonth() + 1).padStart(2, "0")
-  const shortHash = crypto.randomBytes(3).toString("hex")
-  const prefix = prefixFlag.replace(/^\/+|\/+$/g, "")
-  const objectKey = `${prefix}/${yyyy}/${mm}/${baseName}-${shortHash}${ext}`
-
-  const body = fs.readFileSync(resolvedFile)
   const payloadHash = crypto.createHash("sha256").update(body).digest("hex")
-
   const host = `${accountId}.r2.cloudflarestorage.com`
   const canonicalUri = `/${encodeURIComponent(bucket)}/${objectKey
     .split("/")
@@ -251,13 +222,84 @@ async function uploadOne(filePath, forcedBaseName = null) {
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "")
-    throw new Error(`上传失败 (HTTP ${res.status}): ${errText}`)
+    throw new Error(`S3 上传失败 (HTTP ${res.status}): ${errText}`)
+  }
+}
+
+function uploadViaWrangler(resolvedFile, objectKey, contentType) {
+  const res = spawnSync(
+    "npx",
+    [
+      "--yes",
+      "wrangler",
+      "r2",
+      "object",
+      "put",
+      `${bucket}/${objectKey}`,
+      "--file",
+      resolvedFile,
+      "--remote",
+      "--content-type",
+      contentType,
+      "--cache-control",
+      "public, max-age=31536000, immutable",
+    ],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        WRANGLER_HIDE_BANNER: "true",
+        WRANGLER_SEND_METRICS: "false",
+      },
+    }
+  )
+
+  if (res.status !== 0) {
+    const detail = (res.stderr || res.stdout || "").trim()
+    throw new Error(
+      `Wrangler 上传失败（请确认已执行 npx wrangler login）:\n${detail}`
+    )
+  }
+}
+
+async function uploadOne(filePath, forcedBaseName = null) {
+  const resolvedFile = path.resolve(filePath)
+  if (!fs.existsSync(resolvedFile)) {
+    throw new Error(`找不到文件: ${resolvedFile}`)
+  }
+
+  const ext = path.extname(resolvedFile).toLowerCase()
+  const contentType = MIME_MAP[ext] ?? "application/octet-stream"
+  const baseName =
+    forcedBaseName ??
+    (path
+      .basename(resolvedFile, ext)
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, "-")
+      .replace(/^-+|-+$/g, "") ||
+      "image")
+
+  const now = new Date()
+  const yyyy = String(now.getUTCFullYear())
+  const mm = String(now.getUTCMonth() + 1).padStart(2, "0")
+  const shortHash = crypto.randomBytes(3).toString("hex")
+  const prefix = prefixFlag.replace(/^\/+|\/+$/g, "")
+  const objectKey = `${prefix}/${yyyy}/${mm}/${baseName}-${shortHash}${ext}`
+
+  const body = fs.readFileSync(resolvedFile)
+
+  if (useDirectS3) {
+    await uploadViaS3(body, objectKey, contentType)
+  } else {
+    uploadViaWrangler(resolvedFile, objectKey, contentType)
   }
 
   return {
+    objectKey,
     publicUrl: `${publicUrlBase}/${objectKey}`,
     altText: altFlag ?? baseName,
     sizeKb: (body.length / 1024).toFixed(1),
+    mode: useDirectS3 ? "S3 API" : "Wrangler OAuth",
   }
 }
 
@@ -285,7 +327,7 @@ if (process.platform === "darwin") {
 }
 
 for (const r of results) {
-  console.log(`上传成功 (${r.sizeKb} KB)`)
+  console.log(`上传成功 [${r.mode}] (${r.sizeKb} KB)`)
   console.log(`URL:      ${r.publicUrl}`)
   console.log(`Markdown: ![${r.altText}](${r.publicUrl})`)
 }

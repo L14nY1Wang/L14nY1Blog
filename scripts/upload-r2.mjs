@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency Cloudflare R2 image uploader (AWS Signature V4 + native fetch).
+ * Designed for VS Code + macOS Markdown writing workflow.
  *
- * CLI usage:
+ * Usage:
  *   pnpm upload-img <image1> [image2 ...] [--alt "图片说明"] [--prefix posts]
- *
- * Typora Custom Command usage (偏好设置 → 图像 → 上传服务 → Custom Command):
- *   node /Users/lianyi/Workspace/L14nY1Blog/scripts/upload-r2.mjs --typora
+ *   pnpm upload-clip [--alt "图片说明"] [--prefix posts]
  *
  * Required env vars (auto-loaded from repo .env.local / .env):
  *   R2_ACCOUNT_ID
@@ -17,6 +16,7 @@
  */
 import crypto from "node:crypto"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
@@ -56,11 +56,48 @@ function loadEnvFile(filePath) {
   }
 }
 
+function extractMacClipboardImage() {
+  if (process.platform !== "darwin") {
+    throw new Error("--clipboard 仅支持 macOS，其他系统请传入本地图片路径。")
+  }
+
+  const tmpPath = path.join(
+    os.tmpdir(),
+    `r2-clip-${Date.now()}-${crypto.randomBytes(2).toString("hex")}.png`
+  )
+  const appleScript = [
+    `set outPath to POSIX file "${tmpPath}"`,
+    "try",
+    "  set imgData to the clipboard as «class PNGf»",
+    "on error",
+    "  error \"NO_IMAGE\"",
+    "end try",
+    "set f to open for access outPath with write permission",
+    "set eof of f to 0",
+    "write imgData to f",
+    "close access f",
+  ]
+
+  const res = spawnSync(
+    "osascript",
+    appleScript.flatMap((line) => ["-e", line]),
+    { encoding: "utf8" }
+  )
+
+  if (res.status !== 0 || !fs.existsSync(tmpPath)) {
+    throw new Error(
+      "剪贴板中没有检测到 PNG 图片（请先截图或复制图片后再运行 pnpm upload-clip）。"
+    )
+  }
+
+  return tmpPath
+}
+
 loadEnvFile(path.join(REPO_ROOT, ".env.local"))
 loadEnvFile(path.join(REPO_ROOT, ".env"))
 
 const rawArgs = process.argv.slice(2)
-const typoraMode = rawArgs.includes("--typora")
+const clipboardMode = rawArgs.includes("--clipboard")
 
 let altFlag = null
 let prefixFlag = "posts"
@@ -68,7 +105,7 @@ const fileArgs = []
 
 for (let i = 0; i < rawArgs.length; i++) {
   const arg = rawArgs[i]
-  if (arg === "--typora") continue
+  if (arg === "--clipboard") continue
   if (arg === "--alt" && rawArgs[i + 1]) {
     altFlag = rawArgs[++i]
     continue
@@ -82,9 +119,9 @@ for (let i = 0; i < rawArgs.length; i++) {
   }
 }
 
-if (fileArgs.length === 0) {
+if (!clipboardMode && fileArgs.length === 0) {
   console.error(
-    '用法: pnpm upload-img <本地图片路径...> [--alt "图片说明"] [--prefix posts] [--typora]'
+    '用法:\n  pnpm upload-img <本地图片路径...> [--alt "图片说明"] [--prefix posts]\n  pnpm upload-clip [--alt "图片说明"] [--prefix posts]'
   )
   process.exit(1)
 }
@@ -119,7 +156,7 @@ if (missing.length > 0) {
 const hmac = (key, data) =>
   crypto.createHmac("sha256", key).update(data).digest()
 
-async function uploadOne(filePath) {
+async function uploadOne(filePath, forcedBaseName = null) {
   const resolvedFile = path.resolve(filePath)
   if (!fs.existsSync(resolvedFile)) {
     throw new Error(`找不到文件: ${resolvedFile}`)
@@ -128,11 +165,13 @@ async function uploadOne(filePath) {
   const ext = path.extname(resolvedFile).toLowerCase()
   const contentType = MIME_MAP[ext] ?? "application/octet-stream"
   const baseName =
-    path
+    forcedBaseName ??
+    (path
       .basename(resolvedFile, ext)
       .toLowerCase()
       .replace(/[^a-z0-9-_]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "image"
+      .replace(/^-+|-+$/g, "") ||
+      "image")
 
   const now = new Date()
   const yyyy = String(now.getUTCFullYear())
@@ -223,26 +262,33 @@ async function uploadOne(filePath) {
 }
 
 const results = []
-for (const file of fileArgs) {
-  results.push(await uploadOne(file))
+let tempClipFile = null
+
+try {
+  if (clipboardMode) {
+    tempClipFile = extractMacClipboardImage()
+    results.push(await uploadOne(tempClipFile, "clip"))
+  } else {
+    for (const file of fileArgs) {
+      results.push(await uploadOne(file))
+    }
+  }
+} finally {
+  if (tempClipFile && fs.existsSync(tempClipFile)) {
+    fs.unlinkSync(tempClipFile)
+  }
 }
 
-if (typoraMode) {
-  // Typora Custom Command expects one uploaded URL per line on stdout
-  for (const r of results) {
-    console.log(r.publicUrl)
-  }
-} else {
-  const markdownLines = results.map((r) => `![${r.altText}](${r.publicUrl})`)
-  if (process.platform === "darwin") {
-    spawnSync("pbcopy", { input: markdownLines.join("\n"), encoding: "utf8" })
-  }
-  for (const r of results) {
-    console.log(`上传成功 (${r.sizeKb} KB)`)
-    console.log(`URL:      ${r.publicUrl}`)
-    console.log(`Markdown: ![${r.altText}](${r.publicUrl})`)
-  }
-  if (process.platform === "darwin") {
-    console.log("(已自动复制 Markdown 链接到剪贴板)")
-  }
+const markdownLines = results.map((r) => `![${r.altText}](${r.publicUrl})`)
+if (process.platform === "darwin") {
+  spawnSync("pbcopy", { input: markdownLines.join("\n"), encoding: "utf8" })
+}
+
+for (const r of results) {
+  console.log(`上传成功 (${r.sizeKb} KB)`)
+  console.log(`URL:      ${r.publicUrl}`)
+  console.log(`Markdown: ![${r.altText}](${r.publicUrl})`)
+}
+if (process.platform === "darwin") {
+  console.log("(已自动复制 Markdown 链接到剪贴板，回 VS Code 直接 Cmd+V 粘贴即可)")
 }

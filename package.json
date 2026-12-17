@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "new-post": "node scripts/new-post.mjs",
-    "upload-img": "node scripts/upload-r2.mjs"
+    "upload-img": "node scripts/upload-r2.mjs",
+    "upload-clip": "node scripts/upload-r2.mjs --clipboard"
   },
   "dependencies": {
     "@fontsource-variable/inter": "latest",

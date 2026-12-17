@@ -9,7 +9,7 @@ export interface SiteAuthor {
   x: string
 }
 
-export type NavKey = "home" | "archive" | "projects" | "about" | "links"
+export type NavKey = "home" | "archive" | "photos" | "projects" | "about" | "links"
 
 export interface NavItem {
   key: NavKey
@@ -59,6 +59,7 @@ export const siteConfig = {
   navigation: [
     { key: "home", href: "/", label: "首页" },
     { key: "archive", href: "/archive", label: "归档" },
+    { key: "photos", href: "/photos", label: "照片墙" },
     { key: "projects", href: "/projects", label: "项目" },
     { key: "about", href: "/about", label: "关于" },
     { key: "links", href: "/links", label: "友链" },

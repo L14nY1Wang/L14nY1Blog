@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${baseUrl}/` },
     { url: `${baseUrl}/archive` },
+    { url: `${baseUrl}/photos` },
     { url: `${baseUrl}/projects` },
     { url: `${baseUrl}/about` },
     { url: `${baseUrl}/links` },

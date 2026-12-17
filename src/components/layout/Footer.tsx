@@ -26,6 +26,9 @@ export function Footer() {
           <Link href="/archive" className="transition-colors hover:text-ink">
             归档
           </Link>
+          <Link href="/photos" className="transition-colors hover:text-ink">
+            照片墙
+          </Link>
           <Link href="/projects" className="transition-colors hover:text-ink">
             项目
           </Link>

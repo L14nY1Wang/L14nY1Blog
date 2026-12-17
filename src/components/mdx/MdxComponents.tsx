@@ -5,6 +5,7 @@ import type { MdxComponentMap } from "@/lib/content/mdx";
 import { TechBadge } from "@/components/ui/TechBadge";
 import { Callout } from "./Callout";
 import { CodeBlock } from "./CodeBlock";
+import { MdxImage } from "./MdxImage";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { MetricGrid } from "./MetricGrid";
 
@@ -64,6 +65,7 @@ export const mdxComponents: MdxComponentMap = {
   pre: CodeBlock,
   table: MdxTable,
   a: MdxLink,
+  img: MdxImage,
   "mermaid-diagram": MermaidDiagram,
   Callout,
   MetricGrid,

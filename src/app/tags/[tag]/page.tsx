@@ -26,7 +26,7 @@ export async function generateMetadata({
   const tag = decodeTag(raw)
   return {
     title: `#${tag}`,
-    description: `包含标签 #${tag} 的所有技术笔记。`,
+    description: `包含标签 #${tag} 的全部文章与分享。`,
   }
 }
 

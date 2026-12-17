@@ -5,7 +5,7 @@ import { projectsData } from "../../../content/data/site-data"
 
 export const metadata: Metadata = {
   title: "项目",
-  description: "开源工具、基准测试套件与 AI 基础设施工程实验。",
+  description: "平时折腾的一些个人项目、小工具与开源实验。",
 }
 
 const STATUS_MAP = {
@@ -25,7 +25,7 @@ export default function ProjectsPage() {
           项目与实验
         </h1>
         <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
-          围绕 GPU 性能建模、推理剖析与集群通信构建的开源工具与工程实验。
+          平时折腾的一些小工具、开源项目与实验存档。
         </p>
       </header>
 

@@ -7,7 +7,7 @@ const rawSlug = args.find((arg) => !arg.startsWith("--"))
 
 if (!rawSlug) {
   console.error(
-    '用法: pnpm new-post <slug> [--mdx] [--title "文章标题"] [--category "技术笔记"]'
+    '用法: pnpm new-post <slug> [--mdx] [--title "文章标题"] [--category "随笔记录"]'
   )
   process.exit(1)
 }
@@ -34,7 +34,7 @@ function getFlag(name) {
 const isMdx = args.includes("--mdx")
 const ext = isMdx ? "mdx" : "md"
 const title = getFlag("title") ?? slug
-const category = getFlag("category") ?? "技术笔记"
+const category = getFlag("category") ?? "随笔记录"
 const today = new Date().toISOString().slice(0, 10)
 
 const postsDir = path.join(process.cwd(), "content", "posts")
@@ -57,7 +57,7 @@ summary: "在这里填写文章摘要（留空时也会自动提取首段）。"
 date: "${today}"
 category: "${category}"
 tags:
-  - AI-Infra
+  - 随笔
 featured: false
 draft: false
 code: "${docCode}"

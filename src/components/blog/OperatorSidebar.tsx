@@ -220,7 +220,7 @@ export function OperatorSidebar({
               {siteConfig.author.name}
             </h2>
             <span className="bg-strong px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-canvas dark:bg-accent dark:text-accent-ink">
-              AI.INFRA
+              BLOG
             </span>
           </div>
           <p className="mt-1 text-xs text-ink-muted">{siteConfig.author.role}</p>
@@ -280,7 +280,7 @@ export function OperatorSidebar({
               <strong className="font-mono font-semibold text-ink">
                 {posts.length}
               </strong>{" "}
-              篇笔记
+              篇文章
             </span>
             <span>
               <strong className="font-mono font-semibold text-ink">

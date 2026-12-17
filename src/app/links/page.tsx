@@ -5,7 +5,7 @@ import { linksData } from "../../../content/data/site-data"
 
 export const metadata: Metadata = {
   title: "友链",
-  description: "值得持续阅读的技术站点与常用 AI Infra 工程工具。",
+  description: "常逛的站点、朋友的博客与平时顺手的工具。",
 }
 
 export default function LinksPage() {
@@ -19,7 +19,7 @@ export default function LinksPage() {
           友链与工具
         </h1>
         <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
-          日常高频查阅的 AI 基础设施社区、工程博客与底层性能分析工具。
+          平时经常逛的一些站点、社区与顺手的小工具。
         </p>
       </header>
 

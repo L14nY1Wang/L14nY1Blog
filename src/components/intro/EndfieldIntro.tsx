@@ -29,8 +29,8 @@ const DEGREE_TICKS = Array.from({ length: 72 }, (_, idx) => ({
 }))
 
 const MINIMAL_SIGNALS = [
-  { at: 12, label: "HBM3", state: "SYNC" },
-  { at: 48, label: "NVLINK", state: "LOCK" },
+  { at: 12, label: "SYS", state: "SYNC" },
+  { at: 48, label: "LINK", state: "LOCK" },
   { at: 84, label: "CORE", state: "IGNITE" },
 ]
 
@@ -262,7 +262,7 @@ export function EndfieldIntro() {
         <div className="relative z-10 mx-auto flex max-w-[1600px] items-start justify-between px-6 pt-5 font-mono text-[11px] tracking-[0.16em] uppercase sm:px-10">
           <div className="border-l-[3px] border-strong bg-surface/82 px-3 py-1 backdrop-blur-xs dark:border-accent dark:bg-[#11141B]/80">
             <p className="font-bold text-ink">
-              TALOS-II {"//"} AI.INFRA
+              TALOS-II {"//"} PERSONAL LOG
             </p>
             <p className="text-[10px] text-ink-secondary">
               {isLocked ? "PROTOCOL UNLOCKED" : "SYSTEM ENGAGED"}
@@ -625,7 +625,7 @@ export function EndfieldIntro() {
           </div>
 
           <p className="animate-endfield-title mt-0.5 font-mono text-[10px] tracking-[0.24em] text-ink-secondary uppercase">
-            AI INFRASTRUCTURE {"//"} FIELD LOG
+            PERSONAL ARCHIVE {"//"} FIELD LOG
           </p>
 
           {/* Crisp Graphic Progress Gauge */}

@@ -7,7 +7,7 @@ import { aboutData } from "../../../content/data/site-data"
 
 export const metadata: Metadata = {
   title: "关于",
-  description: "关于作者、AI 基础设施技术栈与工程原则。",
+  description: "关于作者、个人介绍与日常关注的方向。",
 }
 
 export default function AboutPage() {

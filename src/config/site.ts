@@ -42,14 +42,14 @@ export interface SiteConfig {
 export const siteConfig = {
   name: "L14nY1",
   shortName: "L14nY1",
-  tagline: "AI 基础设施技术笔记",
+  tagline: "个人记录与分享",
   description:
-    "记录 AI 基础设施的工程实践与系统拆解，覆盖 GPU 算子、推理引擎、分布式训练与集群网络。",
+    "L14nY1 的个人博客，记录日常思考、折腾过程与值得分享的片段。",
   author: {
     name: "L14nY1",
     handle: "l14ny1",
     role: "AI Infra 工程师",
-    bio: "写给未来的工程笔记。长期关注计算架构、推理系统、算子优化与大规模集群通信。",
+    bio: "这里只是个人的记录与分享。随手写下平时看到、想到和折腾过的东西，留个存档。",
     location: "China",
     email: "hello@l14ny1.dev",
     github: "https://github.com/l14ny1",

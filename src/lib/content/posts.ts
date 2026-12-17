@@ -86,7 +86,7 @@ function extractFallbackSummary(markdown: string): string {
     .replace(/\s+/g, " ")
     .trim()
 
-  if (!first) return "AI 基础设施技术笔记。"
+  if (!first) return "一篇个人记录与分享。"
   return first.length > 140 ? `${first.slice(0, 140).trim()}…` : first
 }
 
@@ -153,7 +153,7 @@ export function getPostBySlug(slug: string): Post | null {
     category:
       typeof data.category === "string" && data.category.trim().length > 0
         ? data.category.trim()
-        : "技术笔记",
+        : "随笔记录",
     tags: normalizeTags(data.tags),
   })
 

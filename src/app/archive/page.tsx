@@ -6,7 +6,7 @@ import { getAllCategories, getAllPosts, getAllTags } from "@/lib/content/posts"
 
 export const metadata: Metadata = {
   title: "归档",
-  description: "全部技术笔记与文章归档，按时间顺序整理。",
+  description: "全部个人记录与分享归档，按时间顺序整理。",
 }
 
 export default function ArchivePage() {
@@ -24,7 +24,7 @@ export default function ArchivePage() {
           文章归档
         </h1>
         <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
-          全部 AI 基础设施技术笔记，按发布时间倒序排列。
+          全部个人记录与分享，按发布时间倒序排列。
         </p>
       </header>
 

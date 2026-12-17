@@ -5,9 +5,9 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const title = (searchParams.get("title")?.trim() || siteConfig.name).slice(0, 180);
   const code = (searchParams.get("code")?.trim() || "SPEC").slice(0, 24);
-  const category = (searchParams.get("category")?.trim() || "AI INFRA").slice(0, 32);
+  const category = (searchParams.get("category")?.trim() || "ARCHIVE").slice(0, 32);
 
-  const subtitle = "AI 基础设施技术笔记";
+  const subtitle = "个人记录与分享";
   const titleFontSize = title.length > 64 ? 42 : title.length > 36 ? 52 : 64;
 
   return new ImageResponse(
@@ -106,7 +106,7 @@ export async function GET(request: Request) {
                   marginBottom: 18,
                 }}
               >
-                {"FIELD NOTES / ENGINEERING SPECIFICATION"}
+                {"PERSONAL ARCHIVE / FIELD LOG"}
               </div>
               <div
                 style={{

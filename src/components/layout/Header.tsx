@@ -34,7 +34,7 @@ export function Header() {
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 bg-accent" aria-hidden="true" />
             <span>
-              ENDFIELD {"//"} L14nY1.LOG {"//"} AI INFRASTRUCTURE
+              ENDFIELD {"//"} L14nY1.LOG {"//"} PERSONAL ARCHIVE
             </span>
           </div>
           <div className="flex items-center gap-3">

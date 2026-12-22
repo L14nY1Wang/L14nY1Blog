@@ -21,6 +21,12 @@ export const metadata: Metadata = {
   applicationName: siteConfig.shortName,
   authors: [{ name: siteConfig.author.name, url: siteConfig.author.github }],
   creator: siteConfig.author.name,
+  alternates: {
+    canonical: "/",
+    types: {
+      "application/rss+xml": "/rss.xml",
+    },
+  },
   openGraph: {
     type: "website",
     siteName: siteConfig.name,
@@ -28,10 +34,16 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     url: siteConfig.url,
     locale: "zh_CN",
+    images: [
+      {
+        url: `/api/og?title=L14nY1&code=INDEX&category=${encodeURIComponent(siteConfig.tagline)}`,
+        width: 1200,
+        height: 630,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    creator: `@${siteConfig.author.handle}`,
     title: `${siteConfig.name} · ${siteConfig.tagline}`,
     description: siteConfig.description,
   },

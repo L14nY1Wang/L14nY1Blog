@@ -8,16 +8,19 @@ import { GiscusComments } from "@/components/post/GiscusComments"
 import { ReadingProgress } from "@/components/post/ReadingProgress"
 import { TableOfContents } from "@/components/post/TableOfContents"
 import { ViewCounter } from "@/components/post/ViewCounter"
+import { isGiscusConfigured, siteConfig } from "@/config/site"
 import { compileMdx } from "@/lib/content/mdx"
 import {
   getAdjacentPosts,
-  getAllSlugs,
+  getAllPosts,
   getPostBySlug,
 } from "@/lib/content/posts"
 import { formatDate } from "@/lib/utils"
 
+export const dynamicParams = false
+
 export function generateStaticParams() {
-  return getAllSlugs().map((slug) => ({ slug }))
+  return getAllPosts().map((post) => ({ slug: post.slug }))
 }
 
 export async function generateMetadata({
@@ -27,7 +30,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   const post = getPostBySlug(slug)
-  if (!post) return {}
+  if (
+    !post ||
+    (process.env.NODE_ENV === "production" && post.frontmatter.draft)
+  ) {
+    return {}
+  }
 
   const { frontmatter } = post
   const ogQuery = new URLSearchParams({
@@ -35,18 +43,37 @@ export async function generateMetadata({
     code: frontmatter.code ?? "LOG",
     category: frontmatter.category,
   }).toString()
+  const ogImage = `/api/og?${ogQuery}`
+  const postUrl = `/posts/${slug}`
 
   return {
     title: frontmatter.title,
     description: frontmatter.summary,
+    alternates: {
+      canonical: postUrl,
+    },
     openGraph: {
+      type: "article",
+      siteName: siteConfig.name,
+      locale: "zh_CN",
+      url: postUrl,
+      title: frontmatter.title,
+      description: frontmatter.summary,
+      publishedTime: frontmatter.date,
+      modifiedTime: frontmatter.updated ?? frontmatter.date,
       images: [
         {
-          url: `/api/og?${ogQuery}`,
+          url: ogImage,
           width: 1200,
           height: 630,
         },
       ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: frontmatter.title,
+      description: frontmatter.summary,
+      images: [ogImage],
     },
   }
 }
@@ -58,7 +85,12 @@ export default async function PostPage({
 }) {
   const { slug } = await params
   const post = getPostBySlug(slug)
-  if (!post) notFound()
+  if (
+    !post ||
+    (process.env.NODE_ENV === "production" && post.frontmatter.draft)
+  ) {
+    notFound()
+  }
 
   const { Content, headings } = await compileMdx(post.content, post.format)
   const { prev, next } = getAdjacentPosts(post.slug)
@@ -215,9 +247,11 @@ export default async function PostPage({
             </nav>
           )}
 
-          <div className="border border-hairline bg-surface p-6 sm:p-8">
-            <GiscusComments />
-          </div>
+          {(isGiscusConfigured() || process.env.NODE_ENV !== "production") && (
+            <div className="border border-hairline bg-surface p-6 sm:p-8">
+              <GiscusComments />
+            </div>
+          )}
         </div>
 
         <aside className="hidden lg:block">

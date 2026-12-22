@@ -13,7 +13,7 @@ const remotePatterns: RemotePattern[] = [
 ]
 
 const customPublicUrl =
-  process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? process.env.R2_PUBLIC_URL
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL || process.env.R2_PUBLIC_URL
 
 if (customPublicUrl) {
   try {

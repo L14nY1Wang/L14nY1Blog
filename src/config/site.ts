@@ -6,7 +6,6 @@ export interface SiteAuthor {
   location: string
   email: string
   github: string
-  x: string
 }
 
 export type NavKey = "home" | "archive" | "photos" | "projects" | "about" | "links"
@@ -47,15 +46,14 @@ export const siteConfig = {
     "L14nY1 的个人博客，记录日常思考、折腾过程与值得分享的片段。",
   author: {
     name: "L14nY1",
-    handle: "l14ny1",
+    handle: "L14nY1Wang",
     role: "AI Infra 工程师",
     bio: "这里只是个人的记录与分享。随手写下平时看到、想到和折腾过的东西，留个存档。",
     location: "China",
-    email: "hello@l14ny1.dev",
-    github: "https://github.com/l14ny1",
-    x: "https://x.com/l14ny1",
+    email: "lianyiyes00@gmail.com",
+    github: "https://github.com/L14nY1Wang",
   },
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://l14ny1.dev",
+  url: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://blog.l14ny1.party",
   navigation: [
     { key: "home", href: "/", label: "首页" },
     { key: "archive", href: "/archive", label: "归档" },

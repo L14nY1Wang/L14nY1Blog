@@ -5,6 +5,8 @@ import { ArrowLeft } from "lucide-react"
 import { PostCard } from "@/components/post/PostCard"
 import { getAllPosts, getAllTags } from "@/lib/content/posts"
 
+export const dynamicParams = false
+
 export function generateStaticParams() {
   return getAllTags().map(({ tag }) => ({ tag }))
 }

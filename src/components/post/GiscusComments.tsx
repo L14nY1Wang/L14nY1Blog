@@ -7,6 +7,11 @@ import { isGiscusConfigured, siteConfig } from "@/config/site"
 
 export function GiscusComments() {
   const { resolvedTheme } = useTheme()
+
+  if (!isGiscusConfigured() && process.env.NODE_ENV === "production") {
+    return null
+  }
+
   const giscusTheme = resolvedTheme === "dark" ? "dark_dimmed" : "light"
 
   return (

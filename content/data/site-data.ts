@@ -32,40 +32,52 @@ export interface LinkItem {
 
 export const projectsData: ProjectItem[] = [
   {
-    id: "roofline-lab",
+    id: "cliplite",
     code: "PRJ.01",
-    name: "Roofline Lab",
+    name: "ClipLite",
     status: "active",
     summary:
-      "一套 GPU Roofline 建模与微基准测试套件，将算子的实测带宽、算力与占用率映射到硬件理论上限。",
+      "一款极致轻量的 macOS 截图、贴图、标注与 OCR 工具，以极低内存占用完成后台常驻与日常截屏工作流。",
     highlights:
-      "自动扫描 SM 与 Warp 配置下的内核表现；基于 Nsight Compute 计数器生成 Roofline 图并维护回归基线。",
-    stack: ["CUDA", "Triton", "PTX", "Nsight Compute", "Python"],
-    repoUrl: "https://github.com/l14ny1/roofline-lab",
+      "原生 Swift 与 AppKit 打造，支持区域截图、钉图置顶、快速标注，以及基于 Vision OCR 的本地离线文字识别。",
+    stack: ["Swift", "macOS", "AppKit", "Vision OCR"],
+    repoUrl: "https://github.com/L14nY1Wang/ClipLite",
   },
   {
-    id: "kvscope",
+    id: "pourops",
     code: "PRJ.02",
-    name: "KVScope",
+    name: "PourOps",
+    status: "active",
+    summary:
+      "面向单店酒吧的运营管理系统，覆盖库存管理、酒桶成本核算（P&L）、POS 收银与双因素认证。",
+    highlights:
+      "打通进销存与酒桶折旧、毛利核算，提供 2FA 登录保护；附带零依赖的 TV Taplist，可在任意浏览器中实时展示酒单与余量。",
+    stack: ["Go", "PostgreSQL", "POS", "2FA"],
+    repoUrl: "https://github.com/L14nY1Wang/PourOps",
+  },
+  {
+    id: "ap2d-ble-patch",
+    code: "PRJ.03",
+    name: "ap2d-ble-patch",
+    status: "active",
+    summary:
+      "针对 Anne Pro 2D 键盘 BLE 固件 2.13 的续航修复补丁，同时提供开源的免焊接 IAP 引导程序。",
+    highlights:
+      "修正 BLE 模式下的电量计算与异常耗电问题，配套基于 TI CC2541 的 Bootloader，无需拆焊即可完成固件升级。",
+    stack: ["C", "BLE", "TI CC2541", "Bootloader"],
+    repoUrl: "https://github.com/L14nY1Wang/ap2d-ble-patch",
+  },
+  {
+    id: "hexcore-link-for-silicon",
+    code: "PRJ.04",
+    name: "hexcore-link-for-silicon",
     status: "experimental",
     summary:
-      "面向 LLM 推理的轻量级性能分析器，追踪每个请求的 KV-Cache 增长、前缀缓存命中率与 Prefill/Decode 延迟。",
+      "Hexcore Link 2.5.9 的非官方 Apple Silicon（arm64）构建，为 M 系列 Mac 重新实现主进程。",
     highlights:
-      "低开销追踪流式服务中的显存碎片与块复用行为，输出可直接用于调度器调优的时序剖析报告。",
-    stack: ["Python", "vLLM", "SGLang", "PyTorch", "OpenTelemetry"],
-    repoUrl: "https://github.com/l14ny1/kvscope",
-  },
-  {
-    id: "collective-probe",
-    code: "PRJ.03",
-    name: "Collective Probe",
-    status: "active",
-    summary:
-      "面向多机多卡互联拓扑的集合通信基准工具，测量 AllReduce、AllGather 与 All-to-All 在真实集群中的有效带宽。",
-    highlights:
-      "支持 NVLink、InfiniBand 与 RoCE 的拓扑感知矩阵扫描，快速定位慢节点与链路争用。",
-    stack: ["NCCL", "RDMA", "Go", "Python", "Kubernetes"],
-    repoUrl: "https://github.com/l14ny1/collective-probe",
+      "面向 arm64 架构重写主进程逻辑，摆脱 x86 兼容层与 Rosetta 依赖，让 Hexcore Link 在 Apple Silicon 上原生运行。",
+    stack: ["C", "Apple Silicon", "arm64", "macOS"],
+    repoUrl: "https://github.com/L14nY1Wang/hexcore-link-for-silicon",
   },
 ]
 
